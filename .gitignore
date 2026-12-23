@@ -1,0 +1,12 @@
+# Large map data and third-party files (not part of the module's own code)
+*.pmtiles
+search.json
+extra/
+fonts/
+sprites/
+lib/
+storage/
+symbols/
+styles/*.json
+# Backup copies
+*.last

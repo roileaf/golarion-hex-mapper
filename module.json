@@ -1,0 +1,16 @@
+{
+  "id": "golarion-hexmap",
+  "title": "Golarion Hex Map",
+  "description": "Turns any part of Golarion into a hex map for travel and exploration, with pins, notes and names from PathfinderWiki. The map itself is downloaded separately; the module shows you how.",
+  "version": "0.0.2",
+  "authors": [{ "name": "ditzer252", "url": "https://github.com/ditzer252" }],
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14"
+  },
+  "license": "LICENSE",
+  "persistentStorage": true,
+  "scripts": ["lib/pmtiles.js"],
+  "esmodules": ["scripts/main.js"],
+  "styles": ["lib/maplibre-gl.css", "styles/hexmap.css"]
+}
