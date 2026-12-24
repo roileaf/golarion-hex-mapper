@@ -1,0 +1,10 @@
+Everything in this folder comes from the PathfinderWiki map project.
+
+Source:  https://github.com/pf-wikis/mapping
+Map:     https://map.pathfinderwiki.com
+License: CC BY-NC-SA 4.0, https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+Changes: the pictures in the pins folders were made from the project's SVG icons
+(converted to PNG, with empty space around them, and in several colors).
+They are shared under the same license.
+The MIT License of Golarion Hex Map does not apply to this folder.

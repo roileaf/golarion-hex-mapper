@@ -5,7 +5,7 @@
 // ending in .pmtiles, and web servers have a size limit for uploads, so the map is saved in small parts.
 // They are in the module's storage folder, which Foundry keeps when the module is updated.
 
-const MODULE_ID = "golarion-hexmap";
+import { MODULE_ID } from "./constants.js";
 // The version of the wiki's map this module was made with. After raising it, renew FILES as well.
 const DATA_BUILD = "1797967072";
 const WIKI = `https://map.pathfinderwiki.com/${DATA_BUILD}`;
@@ -208,9 +208,9 @@ const web = (address, text) => `<a href="${address}" target="_blank" rel="noopen
 const ACKNOWLEDGMENTS = `
   <section class="ghm-data-credits">
     <h3>Acknowledgments</h3>
-    <p><strong>Paizo.</strong> Golarion Hex Map uses trademarks and/or copyrights owned by Paizo Inc., used under Paizo's Community Use Policy
+    <p><strong>Paizo.</strong> Golarion Hex Mapper uses trademarks and/or copyrights owned by Paizo Inc., used under Paizo's Community Use Policy
       (${web("https://paizo.com/licenses/communityuse", "paizo.com/licenses/communityuse")}). We are expressly prohibited from charging you to use or
-      access this content. Golarion Hex Map is not published, endorsed, or specifically approved by Paizo. For more information about Paizo Inc. and
+      access this content. Golarion Hex Mapper is not published, endorsed, or specifically approved by Paizo. For more information about Paizo Inc. and
       Paizo products, visit ${web("https://paizo.com", "paizo.com")}.</p>
     <p><strong>PathfinderWiki.</strong> The names, descriptions and articles are the work of the volunteers of
       ${web("https://pathfinderwiki.com", "PathfinderWiki")}, who share them under Paizo's Community Use Policy. See the wiki's
@@ -221,11 +221,11 @@ const ACKNOWLEDGMENTS = `
       ${web("https://github.com/pf-wikis/mapping", "source")}), licensed under
       ${web("https://creativecommons.org/licenses/by-nc-sa/4.0/", "CC BY-NC-SA 4.0")}. It builds on map data by
       ${web("https://www.dungeonetics.com/golarion-geography/index.html", "John Mechalas")} and Oznogon, and on the work of many contributors
-      (${web("https://github.com/pf-wikis/mapping#acknowledgments", "their acknowledgments")}). Golarion Hex Map changes how the map looks and turns parts of it into hex maps.</p>
+      (${web("https://github.com/pf-wikis/mapping#acknowledgments", "their acknowledgments")}). Golarion Hex Mapper changes how the map looks and turns parts of it into hex maps.</p>
     <p><strong>Software and font.</strong> ${web("https://github.com/maplibre/maplibre-gl-js/blob/main/LICENSE.txt", "MapLibre GL JS")} and
       ${web("https://github.com/protomaps/PMTiles/blob/main/LICENSE", "PMTiles")} (BSD licenses),
       ${web("https://github.com/notofonts/latin-greek-cyrillic/blob/main/OFL.txt", "Noto Sans")} (SIL Open Font License).</p>
-    <p><strong>Contact.</strong> The maker of Golarion Hex Map can be reached on GitHub: ${web("https://github.com/ditzer252", "github.com/ditzer252")}.</p>
+    <p><strong>Contact.</strong> Originally made by ${web("https://github.com/ditzer252", "ditzer252")}, maintained by ${web("https://github.com/roileaf/golarion-hex-mapper", "RoiLeaf")}.</p>
   </section>`;
 
 /* ---------- The window ---------- */
@@ -237,8 +237,8 @@ let mapDataWindow = null;
 export function createMapDataWindow(whenReady) {
   return class MapDataWindow extends foundry.applications.api.ApplicationV2 {
     static DEFAULT_OPTIONS = {
-      id: "golarion-hexmap-data",
-      window: { title: "Golarion Hex Map: Map Data", icon: "fa-solid fa-download" },
+      id: "golarion-hex-mapper-data",
+      window: { title: "Golarion Hex Mapper: Map Data", icon: "fa-solid fa-download" },
       position: { width: 680 }
     };
 
@@ -253,7 +253,7 @@ export function createMapDataWindow(whenReady) {
       try {
         await this.readSaved();
       } catch (error) {
-        console.warn("Golarion Hex Map | could not read which files are there:", error);
+        console.warn("Golarion Hex Mapper | could not read which files are there:", error);
       }
       return context;
     }
@@ -285,7 +285,7 @@ export function createMapDataWindow(whenReady) {
       body.className = "ghm-data";
       body.innerHTML = `
         <p>${this.older ? "A newer version of the Pathfinder Wiki's map is available. Until you add it, your present map keeps working."
-          : "Golarion Hex Map draws its maps from the Pathfinder Wiki's map of Golarion. That data does not come with the module, so you download it once from the wiki and add it here."}</p>
+          : "Golarion Hex Mapper draws its maps from the Pathfinder Wiki's map of Golarion. That data does not come with the module, so you download it once from the wiki and add it here."}</p>
         ${ACKNOWLEDGMENTS}
         <h3>1. Download the map (${megabytes(MAP_FILES.reduce((sum, file) => sum + file.size, 0))})</h3>
         <p>Click each of these links.</p>
@@ -396,7 +396,7 @@ export function createMapDataWindow(whenReady) {
         }
         if (FILES.every((file) => this.has(file))) finished = await this.finish();
       } catch (error) {
-        console.error("Golarion Hex Map | could not save the map data:", error);
+        console.error("Golarion Hex Mapper | could not save the map data:", error);
         if (!this.unknown) problem += error?.message ?? error;   // the summary tells that the server did not answer
         this.waiting = [];
       }
@@ -424,7 +424,7 @@ export function createMapDataWindow(whenReady) {
           found = null;
         }
       } catch (error) {
-        console.error("Golarion Hex Map | could not finish adding the map:", error);
+        console.error("Golarion Hex Mapper | could not finish adding the map:", error);
         return false;
       }
       whenReady(false);
@@ -457,7 +457,7 @@ export async function offerMapData(WindowClass) {
   try {
     data = await findMapData();
   } catch (error) {
-    console.warn("Golarion Hex Map | could not find out whether the map data is there:", error);   // the next start asks again
+    console.warn("Golarion Hex Mapper | could not find out whether the map data is there:", error);   // the next start asks again
     return;
   }
   if (data?.build !== DATA_BUILD) await openMapDataWindow(WindowClass);

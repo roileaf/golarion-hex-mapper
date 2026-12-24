@@ -1,14 +1,14 @@
-# Golarion Hex Map
+# Golarion Hex Mapper
 
 ## Preamble
 
-I've finally "made" the Foundry VTT module that I've always wanted, and I'm very happy to share it with you. The Pathfinder community benefits tremendously from Paizo's generous Community Use Policy and OGL/ORC licenses, which have fostered a virtuous cycle of wonderful projects that enrich our games. The Golarion Hex Map module builds upon the hard work of so many community volunteers who share their work freely because of their passion for the products that Paizo has created. See all of the acknowledgments [here](#acknowledgments). Now it's my turn to give back a little.
+I've finally "made" the Foundry VTT module that I've always wanted, and I'm very happy to share it with you. The Pathfinder community benefits tremendously from Paizo's generous Community Use Policy and OGL/ORC licenses, which have fostered a virtuous cycle of wonderful projects that enrich our games. The Golarion Hex Mapper module builds upon the hard work of so many community volunteers who share their work freely because of their passion for the products that Paizo has created. See all of the acknowledgments [here](#acknowledgments). Now it's my turn to give back a little.
 
 Of course, Claude did all of the coding, something that I'm still a novice at, even though I've been tinkering with Foundry and JavaScript for the last five years or more. I hope you enjoy this module and that it might help you and your friends have even more fantastic roleplaying adventures.
 
 ## About the module
 
-Golarion Hex Map is a free module for [Foundry Virtual Tabletop](https://foundryvtt.com). It turns any part of Golarion, the world of Pathfinder, into a hex map for travel and exploration. Place a frame on a map of the whole world, choose how large the hexes are, and the module draws the hex map: coasts, rivers, forests and mountains, with pins and notes for the places, names, a legend and a compass rose.
+Golarion Hex Mapper is a free module for [Foundry Virtual Tabletop](https://foundryvtt.com). It turns any part of Golarion, the world of Pathfinder, into a hex map for travel and exploration. Place a frame on a map of the whole world, choose how large the hexes are, and the module draws the hex map: coasts, rivers, forests and mountains, with pins and notes for the places, names, a legend and a compass rose.
 
 The maps are drawn from the [interactive map of Golarion](https://map.pathfinderwiki.com) that the volunteers of PathfinderWiki make.
 
@@ -50,12 +50,12 @@ It works with any game system.
 2. Paste this address into **Manifest URL** at the bottom, and click **Install**:
 
    ```
-   https://github.com/ditzer252/golarion-hexmap/releases/latest/download/module.json
+   https://github.com/roileaf/golarion-hex-mapper/releases/latest/download/module.json
    ```
 
 3. Start your world and log in as Gamemaster.
 4. In the sidebar, open the **Settings** tab (the gears) and click **Module Management**.
-5. Check **Golarion Hex Map** and click **Save Module Settings**. If Foundry asks to reload, confirm it.
+5. Check **Golarion Hex Mapper** and click **Save Module Settings**. If Foundry asks to reload, confirm it.
 
 ## Downloading the map
 
@@ -63,9 +63,9 @@ The map itself does not come with the module. You download it once from Pathfind
 
 ### 1. Open the Map Data window
 
-The window **Golarion Hex Map: Map Data** opens by itself the first time a Gamemaster starts a world with the module.
+The window **Golarion Hex Mapper: Map Data** opens by itself the first time a Gamemaster starts a world with the module.
 
-To open it yourself: open the **Settings** tab in the sidebar (the gears), click **Game Settings**, choose **Golarion Hex Map** in the list, and click the button **Map Data**.
+To open it yourself: open the **Settings** tab in the sidebar (the gears), click **Game Settings**, choose **Golarion Hex Mapper** in the list, and click the button **Map Data**.
 
 ### 2. Download the three map pieces
 
@@ -229,7 +229,7 @@ On the left side of the screen, click **Tile Controls**, then drag it where you 
 On the left side of the screen, click **Tile Controls**, then **Show or hide map labels** (the letter A).
 
 **Can the hexes stand on their flat side?**
-Yes. In the module's settings (**Settings** tab, **Game Settings**, **Golarion Hex Map**), change **Hex direction**. It applies to the hex maps you make from then on.
+Yes. In the module's settings (**Settings** tab, **Game Settings**, **Golarion Hex Mapper**), change **Hex direction**. It applies to the hex maps you make from then on.
 
 **Where are the pictures saved?**
 In your world's own folder: `worlds/<your world>/assets/golarion-hex-maps` in Foundry's data folder. Foundry's backups of the world include them. If you delete the world, its hex map pictures are deleted too. In the module's settings you can choose another folder.
@@ -259,14 +259,14 @@ The code of this module is under the [MIT License](LICENSE). That does not cover
 
 ## Acknowledgments
 
-**Paizo.** Golarion Hex Map uses trademarks and/or copyrights owned by Paizo Inc., used under Paizo's Community Use Policy ([paizo.com/licenses/communityuse](https://paizo.com/licenses/communityuse)). We are expressly prohibited from charging you to use or access this content. Golarion Hex Map is not published, endorsed, or specifically approved by Paizo. For more information about Paizo Inc. and Paizo products, visit [paizo.com](https://paizo.com).
+**Paizo.** Golarion Hex Mapper uses trademarks and/or copyrights owned by Paizo Inc., used under Paizo's Community Use Policy ([paizo.com/licenses/communityuse](https://paizo.com/licenses/communityuse)). We are expressly prohibited from charging you to use or access this content. Golarion Hex Mapper is not published, endorsed, or specifically approved by Paizo. For more information about Paizo Inc. and Paizo products, visit [paizo.com](https://paizo.com).
 
 **PathfinderWiki.** The names, descriptions and articles are the work of the volunteers of [PathfinderWiki](https://pathfinderwiki.com), who share them under Paizo's Community Use Policy. See the wiki's [copyright policy](https://pathfinderwiki.com/wiki/PathfinderWiki:Copyrights) and [disclaimer](https://pathfinderwiki.com/wiki/PathfinderWiki:General_disclaimer).
 
-**PathfinderWiki map project.** The map data and icons come from the [interactive map of Golarion](https://map.pathfinderwiki.com) ([about the project](https://pathfinderwiki.com/wiki/Map), [source](https://github.com/pf-wikis/mapping)), licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). It builds on map data by [John Mechalas](https://www.dungeonetics.com/golarion-geography/index.html) and Oznogon, and on the work of many contributors ([their acknowledgments](https://github.com/pf-wikis/mapping#acknowledgments)). Golarion Hex Map changes how the map looks and turns parts of it into hex maps. The pictures on this page are made from this data and are shared under the same license.
+**PathfinderWiki map project.** The map data and icons come from the [interactive map of Golarion](https://map.pathfinderwiki.com) ([about the project](https://pathfinderwiki.com/wiki/Map), [source](https://github.com/pf-wikis/mapping)), licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). It builds on map data by [John Mechalas](https://www.dungeonetics.com/golarion-geography/index.html) and Oznogon, and on the work of many contributors ([their acknowledgments](https://github.com/pf-wikis/mapping#acknowledgments)). Golarion Hex Mapper changes how the map looks and turns parts of it into hex maps. The pictures on this page are made from this data and are shared under the same license.
 
 **The PF2e team.** Thank you to the [PF2e For Foundry VTT volunteer development team](https://github.com/foundryvtt/pf2e). They maintain the [Pathfinder Second Edition system](https://foundryvtt.com/packages/pf2e) for Foundry, and in the process they have built the foundation upon which the PF2e community on Foundry continues to grow.
 
 **Software and font.** [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js/blob/main/LICENSE.txt) and [PMTiles](https://github.com/protomaps/PMTiles/blob/main/LICENSE) (BSD licenses), [Noto Sans](https://github.com/notofonts/latin-greek-cyrillic/blob/main/OFL.txt) (SIL Open Font License).
 
-**Contact.** The maker of Golarion Hex Map can be reached on GitHub: [github.com/ditzer252](https://github.com/ditzer252).
+**Contact.** Originally made by [ditzer252](https://github.com/ditzer252) as [Golarion Hex Map](https://github.com/ditzer252/golarion-hexmap), now maintained by [RoiLeaf](https://github.com/roileaf/golarion-hex-mapper).

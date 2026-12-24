@@ -8,12 +8,12 @@
   padding: 0;
 }
 
-#golarion-hexmap-data .window-content,
-#golarion-hexmap-symbols .window-content {
+#golarion-hex-mapper-data .window-content,
+#golarion-hex-mapper-symbols .window-content {
   overflow-y: auto;   /* on small screens */
 }
 
-#golarion-hexmap-symbols .form-group > label {
+#golarion-hex-mapper-symbols .form-group > label {
   flex: 0 0 160px;
 }
 
@@ -26,54 +26,54 @@
 }
 
 /* Every row has the same columns, also without a checkbox: checkbox, example, slider, value */
-#golarion-hexmap-symbols .ghm-example-row {
+#golarion-hex-mapper-symbols .ghm-example-row {
   display: grid;
   grid-template-columns: 24px 140px minmax(0, 1fr) 44px;
   align-items: center;
   gap: 8px;
 }
 
-#golarion-hexmap-symbols .ghm-example-row > input[type="checkbox"] {
+#golarion-hex-mapper-symbols .ghm-example-row > input[type="checkbox"] {
   grid-column: 1;
   justify-self: center;
   margin: 0;
 }
 
-#golarion-hexmap-symbols .ghm-example-row > * {
+#golarion-hex-mapper-symbols .ghm-example-row > * {
   grid-row: 1;
 }
 
-#golarion-hexmap-symbols .ghm-example-row > canvas {
+#golarion-hex-mapper-symbols .ghm-example-row > canvas {
   grid-column: 2;
 }
 
-#golarion-hexmap-symbols .ghm-example-row > input[type="range"] {
+#golarion-hex-mapper-symbols .ghm-example-row > input[type="range"] {
   grid-column: 3;
   width: 100%;
 }
 
-#golarion-hexmap-symbols .ghm-example-row > select {
+#golarion-hex-mapper-symbols .ghm-example-row > select {
   grid-column: 3 / -1;
   width: 100%;
 }
 
-#golarion-hexmap-symbols .ghm-example-row > output {
+#golarion-hex-mapper-symbols .ghm-example-row > output {
   grid-column: 4;
 }
 
-#golarion-hexmap-symbols .ghm-switches {
+#golarion-hex-mapper-symbols .ghm-switches {
   justify-content: flex-start;
   gap: 4px 16px;
 }
 
-#golarion-hexmap-symbols .ghm-switches label {
+#golarion-hex-mapper-symbols .ghm-switches label {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
   gap: 4px;
 }
 
-#golarion-hexmap-symbols output {
+#golarion-hex-mapper-symbols output {
   text-align: right;
 }
 

@@ -1,6 +1,8 @@
 import { createMapDataWindow, findMapData, offerMapData, openMapDataWindow, readJson } from "./map-data.js";
+import { MODULE_ID } from "./constants.js";
+import { buildFrame } from "./frame.js";
+import { DEG, destinationPoint, initialBearing, WORLD_CIRCUMFERENCE } from "./geometry.js";
 
-const MODULE_ID = "golarion-hexmap";
 
 // The map library (MapLibre 6). It is loaded the first time the map window is opened.
 let maplibregl = null;
@@ -323,8 +325,8 @@ async function resolveLook() {
       if (!response.ok) throw new Error(`error ${response.status}`);
       return artFromPalette(paletteFromWatabou(await response.json()));
     } catch (error) {
-      console.warn("Golarion Hex Map | could not load the style file:", error);
-      ui.notifications.warn(`Golarion Hex Map: could not load that style file, so the ${BUILTIN_PALETTES[DEFAULT_STYLE].label} colors are being used.`);
+      console.warn("Golarion Hex Mapper | could not load the style file:", error);
+      ui.notifications.warn(`Golarion Hex Mapper: could not load that style file, so the ${BUILTIN_PALETTES[DEFAULT_STYLE].label} colors are being used.`);
     }
   }
   return artFromPalette(paletteFromWatabou(BUILTIN_PALETTES[DEFAULT_STYLE]));
@@ -983,7 +985,6 @@ let lastFrame = null;   // the most recently placed scene frame
 let searchCache = null; // the loaded list of searchable places
 const windowState = { sceneBar: false, stylePanel: false, sceneName: "" };   // kept while the window reopens
 let lastView = null;    // where the map was looking, kept while the window reopens with a new style
-const WORLD_CIRCUMFERENCE = 24901;   // miles around Golarion at the equator, the same as the Earth
 const AIM_LATITUDE = 85;        // MapLibre's globe cannot be aimed (centred) beyond about this latitude
 const CAP_LATITUDE = 85.0511;   // web map tiles contain no data beyond this latitude
 
@@ -1138,9 +1139,9 @@ const SYMBOL_SWITCHES = { round: "roundPeaks", snow: "snowPeaks", hatch: "hatchP
 // The window behind the "Adjust Terrain Style" button in the export window: a size for each kind of symbol, with an example
 class TerrainSymbolSettings extends foundry.applications.api.ApplicationV2 {
   static DEFAULT_OPTIONS = {
-    id: "golarion-hexmap-symbols",
+    id: "golarion-hex-mapper-symbols",
     tag: "form",
-    window: { title: "Golarion Hex Map: Terrain Style", icon: "fa-solid fa-mountain", contentClasses: ["standard-form"] },
+    window: { title: "Golarion Hex Mapper: Terrain Style", icon: "fa-solid fa-mountain", contentClasses: ["standard-form"] },
     position: { width: 560 },
     form: { handler: TerrainSymbolSettings.#save, closeOnSubmit: true },
     actions: { reset: TerrainSymbolSettings.#reset }
@@ -1324,7 +1325,7 @@ async function restoreDefaults() {
   }
   // Windows that are open still show the old choices, and saving them would bring those back
   const { instances } = foundry.applications;
-  await instances.get("golarion-hexmap-symbols")?.close();
+  await instances.get("golarion-hex-mapper-symbols")?.close();
   if (instances.get("settings-config")?.rendered) await instances.get("settings-config").render({ force: true });
   rebuildMap();
 }
@@ -1333,8 +1334,8 @@ async function restoreDefaults() {
 class RestoreDefaults extends foundry.applications.api.ApplicationV2 {
   async render() {
     const sure = await foundry.applications.api.DialogV2.confirm({
-      window: { title: "Golarion Hex Map: Restore Default Settings", icon: "fa-solid fa-arrow-rotate-left" },
-      content: `<p>Put all settings of Golarion Hex Map back to their defaults?</p>
+      window: { title: "Golarion Hex Mapper: Restore Default Settings", icon: "fa-solid fa-arrow-rotate-left" },
+      content: `<p>Put all settings of Golarion Hex Mapper back to their defaults?</p>
         <p>This includes your choices in the map window, "Add to the map" and "Terrain Style", and your own Custom colors.
         Your hex maps and the downloaded map data stay as they are.</p>`,
       yes: { label: "Restore Defaults", icon: "fa-solid fa-arrow-rotate-left" }, no: { label: "Cancel" }
@@ -1342,10 +1343,10 @@ class RestoreDefaults extends foundry.applications.api.ApplicationV2 {
     if (!sure) return this;
     try {
       await restoreDefaults();
-      ui.notifications.info("Golarion Hex Map: all settings are back to their defaults.");
+      ui.notifications.info("Golarion Hex Mapper: all settings are back to their defaults.");
     } catch (error) {
-      console.error("Golarion Hex Map | could not restore the defaults:", error);
-      ui.notifications.error(`Golarion Hex Map: not all settings could be put back: ${error?.message ?? error}`);
+      console.error("Golarion Hex Mapper | could not restore the defaults:", error);
+      ui.notifications.error(`Golarion Hex Mapper: not all settings could be put back: ${error?.message ?? error}`);
     }
     return this;
   }
@@ -1448,7 +1449,7 @@ Hooks.on("getSceneControlButtons", (controls) => {
       visible: game.user.isGM, order: Object.keys(layer.tools).length, onChange: () => toggleMapLabels()
     };
   } catch (error) {
-    console.warn("Golarion Hex Map | could not add the labels button:", error);
+    console.warn("Golarion Hex Mapper | could not add the labels button:", error);
   }
 });
 
@@ -1512,7 +1513,7 @@ Hooks.once("ready", () => {
         firstPlaceProperties: features[0] ? { ...features[0].properties } : null
       };
       // One line of plain text, so it can be copied whole
-      console.log("Golarion Hex Map | checkData: " + JSON.stringify(result, (key, value) => (typeof value === "bigint" ? Number(value) : value)));
+      console.log("Golarion Hex Mapper | checkData: " + JSON.stringify(result, (key, value) => (typeof value === "bigint" ? Number(value) : value)));
       return result;
     },
     // Looks at the places the visible map window can see, to check that reading them works
@@ -1527,7 +1528,7 @@ Hooks.once("ready", () => {
         coordinatesAreArray: Array.isArray(first?.geometry?.coordinates),
         layersUsingPlaces: (map.getStyle().layers ?? []).filter((l) => l["source-layer"] === "locations").map((l) => l.id)
       };
-      console.log("Golarion Hex Map | debugPlaces:", result);
+      console.log("Golarion Hex Mapper | debugPlaces:", result);
       return result;
     },
     toggleMapLabels,
@@ -1546,7 +1547,7 @@ Hooks.once("ready", () => {
       return scene;
     }
   };
-  console.log("Golarion Hex Map | ready. Open the map with the Golarion Map button in the Scenes tab, or run: game.modules.get('golarion-hexmap').api.openMap()");
+  console.log("Golarion Hex Mapper | ready. Open the map with the Golarion Map button in the Scenes tab, or run: game.modules.get('golarion-hex-mapper').api.openMap()");
 });
 
 /* ---------- Button in the Scenes sidebar tab ---------- */
@@ -1569,8 +1570,6 @@ Hooks.on("renderSceneDirectory", (app, html) => {
 /* ---------- Map window ---------- */
 
 /* ---------- Scene frame and hex grid maths ---------- */
-
-const DEG = Math.PI / 180;
 
 // Checks which of the downloaded icon sheet and font files are in the module folder.
 async function wikiAssetsAvailable(spriteJsonUrl, fontUrl) {
@@ -1597,87 +1596,8 @@ const HARVESTED_SOURCE_LAYERS = [
   ["nation-labels", "circle"], ["province-labels", "circle"], ["subregion-labels", "circle"], ["region-labels", "circle"]
 ];
 
-// Point reached by travelling a distance (in miles) from a start point on a given compass bearing.
-function destinationPoint([lon, lat], bearingDeg, miles, radius) {
-  const delta = miles / radius;
-  const theta = bearingDeg * DEG;
-  const phi1 = lat * DEG;
-  const lam1 = lon * DEG;
-  const sinPhi2 = Math.sin(phi1) * Math.cos(delta) + Math.cos(phi1) * Math.sin(delta) * Math.cos(theta);
-  const phi2 = Math.asin(Math.max(-1, Math.min(1, sinPhi2)));
-  const lam2 = lam1 + Math.atan2(Math.sin(theta) * Math.sin(delta) * Math.cos(phi1), Math.cos(delta) - Math.sin(phi1) * sinPhi2);
-  return [lam2 / DEG, phi2 / DEG];
-}
-
-// Compass bearing you would set off on to get from the first point to the second.
-function initialBearing([lon1, lat1], [lon2, lat2]) {
-  const phi1 = lat1 * DEG;
-  const phi2 = lat2 * DEG;
-  const dLam = (lon2 - lon1) * DEG;
-  const y = Math.sin(dLam) * Math.cos(phi2);
-  const x = Math.cos(phi1) * Math.sin(phi2) - Math.sin(phi1) * Math.cos(phi2) * Math.cos(dLam);
-  return ((Math.atan2(y, x) / DEG) + 360) % 360;
-}
-
-// Cuts a polygon down to the part inside a rectangle that runs from 0, 0 to width, height
-function clipPolygon(points, width, height) {
-  const planes = [
-    { inside: (p) => p[0] >= 0, cut: (a, b) => [0, a[1] + ((b[1] - a[1]) * (0 - a[0])) / (b[0] - a[0])] },
-    { inside: (p) => p[0] <= width, cut: (a, b) => [width, a[1] + ((b[1] - a[1]) * (width - a[0])) / (b[0] - a[0])] },
-    { inside: (p) => p[1] >= 0, cut: (a, b) => [a[0] + ((b[0] - a[0]) * (0 - a[1])) / (b[1] - a[1]), 0] },
-    { inside: (p) => p[1] <= height, cut: (a, b) => [a[0] + ((b[0] - a[0]) * (height - a[1])) / (b[1] - a[1]), height] }
-  ];
-  let output = points;
-  for (const plane of planes) {
-    const input = output;
-    output = [];
-    for (let i = 0; i < input.length; i++) {
-      const current = input[i];
-      const previous = input[(i + input.length - 1) % input.length];
-      const currentInside = plane.inside(current);
-      const previousInside = plane.inside(previous);
-      if (currentInside) {
-        if (!previousInside) output.push(plane.cut(previous, current));
-        output.push(current);
-      } else if (previousInside) {
-        output.push(plane.cut(previous, current));
-      }
-    }
-    if (!output.length) break;
-  }
-  return output;
-}
-
-function polygonArea(points) {
-  let area = 0;
-  for (let i = 0; i < points.length; i++) {
-    const [x1, y1] = points[i];
-    const [x2, y2] = points[(i + 1) % points.length];
-    area += x1 * y2 - x2 * y1;
-  }
-  return Math.abs(area) / 2;
-}
-
 const NOT_NEEDED = "Cancelled. This drawing is not needed any more.";
 const MAX_IMAGE_SIDE = 16383;   // the most a WebP image can have
-
-// The picture is exactly big enough for the chosen number of whole hexes. Every other row
-// (or column) is shifted by half a hex, so there is half a hex of extra room for that,
-// but only when a shifted row (or column) actually exists.
-function imageSize({
-  hexPx = game.settings.get(MODULE_ID, "hexPixels"),
-  hexesWide = Math.max(1, Math.round(Number(game.settings.get(MODULE_ID, "hexesWide")) || 20)),
-  hexesHigh = Math.max(1, Math.round(Number(game.settings.get(MODULE_ID, "hexesHigh")) || 15))
-} = {}) {
-  const pointy = game.settings.get(MODULE_ID, "hexOrientation") === "pointy";
-  const even = game.settings.get(MODULE_ID, "hexOffset") === "even";
-  const r = hexPx / Math.sqrt(3);
-  const extra = even || (pointy ? hexesHigh : hexesWide) >= 2 ? 0.5 : 0;
-  return {
-    width: Math.round(pointy ? hexPx * (hexesWide + extra) : r * (1.5 * hexesWide + 0.5)),
-    height: Math.round(pointy ? r * (1.5 * hexesHigh + 0.5) : hexPx * (hexesHigh + extra))
-  };
-}
 
 const savedImageQuality = () => Math.min(1, Math.max(0.5, Number(game.settings.get(MODULE_ID, "imageQuality")) || 0.9));
 
@@ -1692,117 +1612,6 @@ function estimatedMegabytes({ width, height }, { quality, grain, symbols }) {
   return least < 0.1 ? `less than ${niceMegabytes(Math.max(0.1, most))} MB` : `about ${niceMegabytes(least)} to ${niceMegabytes(most)} MB`;
 }
 const niceMegabytes = (size) => (size < 10 ? size.toFixed(size < 0.1 ? 2 : 1) : String(Math.round(size)));
-
-// Works out the square scene area centred on a point, and the hex grid inside it.
-// Everything is laid out in image pixels first, then converted back to map positions.
-// The image is a patch of the globe seen from above the centre point
-// (distances from the center are exact), so it works at any latitude.
-function buildFrame(centreLon, centreLat, overrides = {}) {
-  centreLat = Math.max(-89.9, Math.min(89.9, centreLat));
-  const circumference = WORLD_CIRCUMFERENCE;
-  const hexMiles = game.settings.get(MODULE_ID, "hexMiles");
-  const hexPx = overrides.hexPx ?? game.settings.get(MODULE_ID, "hexPixels");
-  const hexesWide = Math.max(1, Math.round(overrides.hexesWide ?? (Number(game.settings.get(MODULE_ID, "hexesWide")) || 20)));
-  const hexesHigh = Math.max(1, Math.round(overrides.hexesHigh ?? (Number(game.settings.get(MODULE_ID, "hexesHigh")) || 15)));
-  const pointy = game.settings.get(MODULE_ID, "hexOrientation") === "pointy";
-  const even = game.settings.get(MODULE_ID, "hexOffset") === "even";
-  const shifted = even ? 0 : 1;   // which rows or columns are moved by half a hex
-
-  const radius = circumference / (2 * Math.PI);
-  const flatMiles = hexMiles;                           // hex width, flat to flat, in miles
-  const pxPerMile = hexPx / flatMiles;                  // image pixels per true mile
-
-  const r = hexPx / Math.sqrt(3);                       // corner distance from hex centre, in pixels
-  const { width, height } = imageSize({ hexPx, hexesWide, hexesHigh });
-
-  const toLonLat = (px, py) => {
-    const x = (px - width / 2) / pxPerMile;   // miles east of the centre
-    const y = (height / 2 - py) / pxPerMile;  // miles north of the centre
-    const distance = Math.hypot(x, y);
-    if (distance < 1e-9) return [centreLon, centreLat];
-    return destinationPoint([centreLon, centreLat], Math.atan2(x, y) / DEG, distance, radius);
-  };
-  const zoom = Math.log2((pxPerMile * circumference) / 512);   // a starting guess; corrected while drawing
-  const toPixel = (lon, lat) => {
-    const phi1 = centreLat * DEG;
-    const phi2 = lat * DEG;
-    const dLam = (lon - centreLon) * DEG;
-    const cosAngle = Math.sin(phi1) * Math.sin(phi2) + Math.cos(phi1) * Math.cos(phi2) * Math.cos(dLam);
-    const miles = Math.acos(Math.max(-1, Math.min(1, cosAngle))) * radius;
-    const bearing = initialBearing([centreLon, centreLat], [lon, lat]) * DEG;
-    return [width / 2 + miles * pxPerMile * Math.sin(bearing), height / 2 - miles * pxPerMile * Math.cos(bearing)];
-  };
-
-  const startAngle = pointy ? 30 : 0;
-  const stepX = pointy ? hexPx : 1.5 * r;
-  const stepY = pointy ? 1.5 * r : hexPx;
-  // Every hex that touches the frame is drawn. Hexes that run past the edge are cut off at it,
-  // the way Foundry shows the grid, and are marked as partial.
-  const hexFeatures = [];
-  const parity = (n) => ((n % 2) + 2) % 2;
-  const firstColumn = overrides.skipHexes ? 0 : -1;
-  const lastColumn = overrides.skipHexes ? -1 : Math.ceil(width / stepX) + 1;
-  for (let i = firstColumn; i <= lastColumn; i++) {
-    for (let j = -1; j <= Math.ceil(height / stepY) + 1; j++) {
-      let cx;
-      let cy;
-      if (pointy) {
-        cx = hexPx / 2 + hexPx * i + (parity(j) === shifted ? hexPx / 2 : 0);
-        cy = r + stepY * j;
-      } else {
-        cx = r + stepX * i;
-        cy = hexPx / 2 + hexPx * j + (parity(i) === shifted ? hexPx / 2 : 0);
-      }
-      const corners = [];
-      for (let k = 0; k < 6; k++) {
-        const angle = (startAngle + 60 * k) * DEG;
-        corners.push([cx + r * Math.cos(angle), cy + r * Math.sin(angle)]);
-      }
-      const partial = corners.some(([x, y]) => x < -1 || y < -1 || x > width + 1 || y > height + 1);
-      const shape = partial ? clipPolygon(corners, width, height) : corners;
-      if (shape.length < 3 || polygonArea(shape) < 4) continue;
-      const ring = [...shape, shape[0]].map(([x, y]) => toLonLat(x, y));
-      hexFeatures.push({ type: "Feature", properties: { partial }, geometry: { type: "Polygon", coordinates: [ring] } });
-    }
-  }
-
-  // The frame's edges are curved on a globe, so draw them as many short steps
-  const steps = 48;
-  const outlinePoints = [];
-  for (let i = 0; i < steps; i++) outlinePoints.push(toLonLat((width * i) / steps, 0));
-  for (let i = 0; i < steps; i++) outlinePoints.push(toLonLat(width, (height * i) / steps));
-  for (let i = 0; i < steps; i++) outlinePoints.push(toLonLat(width - (width * i) / steps, height));
-  for (let i = 0; i < steps; i++) outlinePoints.push(toLonLat(0, height - (height * i) / steps));
-  outlinePoints.push(outlinePoints[0]);
-  const lons = outlinePoints.map((c) => c[0]);
-  const lats = outlinePoints.map((c) => c[1]);
-  const topLat = Math.max(...lats);
-  const bottomLat = Math.min(...lats);
-
-  const farthest = Math.hypot(width / 2, height / 2) / pxPerMile / radius;   // corner distance, in radians
-  const distortion = (farthest / Math.sin(farthest) - 1) * 100;
-  const accuracy = `True-scale image: distances from the center are exact and the corners are stretched by about ${distortion.toFixed(2)}%.`;
-
-  return {
-    pxPerMile, radius, zoom,
-    // Whether the frame is so close to a pole that the map cannot draw it as a shape of its own
-    polar: (Math.max(topLat, -bottomLat) > 80 || [90, -90].some((pole) => {
-      const [x, y] = toPixel(centreLon, pole);
-      return Math.sign(pole) === Math.sign(centreLat) && x >= 0 && y >= 0 && x <= width && y <= height;
-    })),
-    wikiZoom: Math.log2((pxPerMile * Math.cos(centreLat * DEG) * circumference) / 512),
-    hexes: { type: "FeatureCollection", features: hexFeatures },
-    outline: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: outlinePoints } },
-    bounds: [[Math.min(...lons), bottomLat], [Math.max(...lons), topLat]],
-    // Values the scene builder needs later
-    toLonLat, toPixel, width, height, hexesWide, hexesHigh, hexPx, hexMiles, flatMiles, pointy, even, circumference, centreLon, centreLat,
-    shortSummary: `${[width, height].map((side) => (side / pxPerMile).toFixed(side / pxPerMile < 10 ? 1 : 0)).join(" x ")} miles.`,
-    summary:
-      `Hex map frame: ${hexesWide} x ${hexesHigh} hexes, about ` +
-      `${(width / pxPerMile).toFixed(0)} x ${(height / pxPerMile).toFixed(0)} miles, each hex ${flatMiles} miles flat to flat. ` +
-      `Center: ${centreLat.toFixed(2)}, ${centreLon.toFixed(2)}. ${accuracy}`
-  };
-}
 
 // Aims a hidden map at one piece of the frame, and rotates and zooms
 // it so the piece lines up exactly with the rest of the image.
@@ -1823,7 +1632,7 @@ function pointHelperAtPiece(helper, frame, cx, cy, viewSize, aim = null) {
     if (Math.abs(ratio - 1) < 0.0005) break;
     helper.jumpTo({ center: aimPoint, bearing, zoom: helper.getZoom() + Math.log2(ratio) });
   }
-  if (helper.getProjection?.()?.type === "globe" && helper.getZoom() > 11) console.warn("Golarion Hex Map | zoom is high enough that the globe may blend into the flat map, which would reduce accuracy.");
+  if (helper.getProjection?.()?.type === "globe" && helper.getZoom() > 11) console.warn("Golarion Hex Mapper | zoom is high enough that the globe may blend into the flat map, which would reduce accuracy.");
   const placed = helper.project(centre);
   if (!aim && (Math.abs(placed.x - viewSize / 2) > 2 || Math.abs(placed.y - viewSize / 2) > 2)) {
     throw new Error("MapLibre could not center the globe on this spot. Try switching the hex map projection to Flat.");
@@ -2136,7 +1945,7 @@ async function renderFrameImage(frame, onProgress, options = {}) {
     try {
       options.onPiece?.(helper);
     } catch (error) {
-      console.warn("Golarion Hex Map | could not read the places in a piece:", error);
+      console.warn("Golarion Hex Mapper | could not read the places in a piece:", error);
     }
     options.terrain?.addBorders(helper);
     options.terrain?.addFeatures(helper);
@@ -3619,7 +3428,7 @@ async function loadSearchPoints() {
       }
     }
   } catch (error) {
-    console.warn("Golarion Hex Map | could not read the search list:", error);
+    console.warn("Golarion Hex Mapper | could not read the search list:", error);
     failed = 1;
   }
   searchPointCache = { points, failed, until: keepUntil(failed) };
@@ -3658,7 +3467,7 @@ async function loadPlaceText() {
   if (!files) return null;
   // For each file its entries, null if it is not there, or undefined if it could not be read
   const parts = await Promise.all(Array.from({ length: 10 }, (_, n) => readTextFile(files.places(n)).catch((error) => {
-    console.warn(`Golarion Hex Map | could not read the place information file ${n}.json:`, error);
+    console.warn(`Golarion Hex Mapper | could not read the place information file ${n}.json:`, error);
   })));
   if (parts.every((part) => part === null)) return null;
   const all = new Map();
@@ -3699,7 +3508,7 @@ function harvestLocations(helper, store) {
     features = helper.querySourceFeatures("golarion", { sourceLayer: "locations" }) ?? [];
   } catch (error) {
     report.error = String(error?.message ?? error);
-    if (!harvestLocations.warned) console.warn("Golarion Hex Map | could not read the places from the map:", error);
+    if (!harvestLocations.warned) console.warn("Golarion Hex Mapper | could not read the places from the map:", error);
     harvestLocations.warned = true;
   }
   report.rawSource += features.length;
@@ -3755,7 +3564,7 @@ const LABEL_SIZES = { area: 16 / 14, river: 16 / 14, province: 20 / 14, nation: 
 // Collects area and river names that a hidden map has loaded
 function harvestLabels(helper, store) {
   for (const [layer, category] of [["labels", "area"], ["line-labels", "river"]]) {
-    let features = [];
+    let features;
     try {
       features = helper.querySourceFeatures("golarion", { sourceLayer: layer });
     } catch (error) {
@@ -3814,7 +3623,7 @@ async function harvestRegionLabels(frame, store) {
       }
     }
   } catch (error) {
-    if (error?.message !== NOT_NEEDED) console.warn("Golarion Hex Map | could not read the region names:", error);
+    if (error?.message !== NOT_NEEDED) console.warn("Golarion Hex Mapper | could not read the region names:", error);
   } finally {
     dropHiddenMap(helper);
     holder.remove();
@@ -4078,7 +3887,7 @@ function askWhatToExport(items, saved, view = null, before = null) {
           showPreview();
         }, (error) => {
           if (view.closed) return;
-          console.error("Golarion Hex Map | could not draw the map:", error);
+          console.error("Golarion Hex Mapper | could not draw the map:", error);
           view.failed = true;
           busy.textContent = `The map could not be drawn: ${error?.message ?? error}`;
           busy.hidden = false;
@@ -4144,7 +3953,7 @@ function askWhatToExport(items, saved, view = null, before = null) {
             const megabytes = await view.megabytes({ ...options }, quality, unwanted);
             if (megabytes !== null && !unwanted()) info.textContent = `${size}, file about ${niceMegabytes(megabytes)} MB.${large}`;
           } catch (error) {
-            if (!unwanted()) console.warn("Golarion Hex Map | could not work out the file size:", error);
+            if (!unwanted()) console.warn("Golarion Hex Mapper | could not work out the file size:", error);
           }
         }, 600);
       };
@@ -4316,7 +4125,7 @@ function askWhatToExport(items, saved, view = null, before = null) {
     let styleWindow = null;
     const openStyle = async () => {
       if (styleWindow?.rendered) return;
-      await foundry.applications.instances.get("golarion-hexmap-symbols")?.close();
+      await foundry.applications.instances.get("golarion-hex-mapper-symbols")?.close();
       styleWindow = new TerrainSymbolSettings({ classes: ["ghm-over-modal"] });
       styleWindow.onSaved = async () => {
         view.restyle();
@@ -4565,7 +4374,7 @@ function mapPreview(canvas, view, busy) {
       ground = { canvas: painted, part, key, stage };
       show();
     } catch (error) {
-      if (mine === turn && error?.message !== NOT_NEEDED) console.error("Golarion Hex Map | could not draw the preview:", error);
+      if (mine === turn && error?.message !== NOT_NEEDED) console.error("Golarion Hex Mapper | could not draw the preview:", error);
     } finally {
       if (mine === turn) busy.hidden = view.ready() || (!view.job && !view.failed);
     }
@@ -5349,7 +5158,7 @@ async function toggleMapLabels() {
   const labels = scene?.drawings.filter((d) => d.getFlag(MODULE_ID, "label")) ?? [];
   const tiles = scene?.tiles.filter((t) => t.getFlag(MODULE_ID, "labels")) ?? [];   // from an earlier version
   if (!labels.length && !tiles.length) {
-    ui.notifications.info("Golarion Hex Map: this hex map has no map labels.");
+    ui.notifications.info("Golarion Hex Mapper: this hex map has no map labels.");
     return;
   }
   const hide = !(labels[0] ?? tiles[0]).hidden;
@@ -5371,7 +5180,7 @@ async function setSceneBackground(scene, path) {
     try {
       await scene.createEmbeddedDocuments("Level", [{ name: "Map", background: { src: path } }]);
     } catch (error) {
-      console.warn("Golarion Hex Map | could not add a level:", error);
+      console.warn("Golarion Hex Mapper | could not add a level:", error);
     }
   }
   if (applied() !== path) {
@@ -5453,27 +5262,27 @@ async function prepareExport(frame, keep) {
   const items = [...places, ...prepareLabels(frame, harvestedLabels).filter((label) => label.category !== "region" || !placeNames.has(label.name))];
   if (placeTextCache?.failed || searchPointCache?.failed) {
     ui.notifications.warn(
-      "Golarion Hex Map: some names and descriptions could not be loaded from the server, so some places have no description or are not listed. " +
+      "Golarion Hex Mapper: some names and descriptions could not be loaded from the server, so some places have no description or are not listed. " +
       "To get them all, click Cancel and then Create Hex Map again."
     );
   } else if (haveText && stats.inside >= 5 && stats.withText < stats.inside * 0.3) {
     ui.notifications.warn(
-      `Golarion Hex Map: only ${stats.withText} of the ${stats.inside} places in this frame were found in the place information files, so most pins will have no description or wiki link. ` +
+      `Golarion Hex Mapper: only ${stats.withText} of the ${stats.inside} places in this frame were found in the place information files, so most pins will have no description or wiki link. ` +
       "The files with names and descriptions are probably from another version than the map. You can check them under Map Data in the module's settings."
     );
   }
   const report = harvestLocations.report ?? {};
-  console.log("Golarion Hex Map | place records:", JSON.parse(JSON.stringify(report)), "| places seen by the map:", stats, "| names found:", harvestedLabels.size, "| items offered:", items.length);
+  console.log("Golarion Hex Mapper | place records:", JSON.parse(JSON.stringify(report)), "| places seen by the map:", stats, "| names found:", harvestedLabels.size, "| items offered:", items.length);
   if (!places.some((p) => p.kind === "place")) {
     ui.notifications.warn(
-      `Golarion Hex Map: no places could be added. The hidden map was asked ${report.calls ?? 0} times and returned ${report.rawSource ?? 0} place records ` +
+      `Golarion Hex Mapper: no places could be added. The hidden map was asked ${report.calls ?? 0} times and returned ${report.rawSource ?? 0} place records ` +
       `(${report.rawRendered ?? 0} by the second method${report.error ? `; error: ${report.error}` : ""}). ` +
       `Rejected: ${JSON.stringify(report.rejected ?? {})}. Sample: ${JSON.stringify(report.sample ?? null)}. ` +
       `${stats.seen} places were kept, ${stats.inside} inside the frame, ${stats.withText} of those found in the place information files (${stats.filesLoaded} entries loaded), ` +
       `${stats.groups} were groups and ${stats.unnamed} had no name.`
     );
   }
-  if (!haveText) ui.notifications.warn("Golarion Hex Map: the files with names and descriptions are missing (see Map Data in the module's settings), so only places whose names are in the map are listed.");
+  if (!haveText) ui.notifications.warn("Golarion Hex Mapper: the files with names and descriptions are missing (see Map Data in the module's settings), so only places whose names are in the map are listed.");
   const contents = sceneContents(frame, draft.terrain, smallCopy(draft.canvas, frame));
   const extras = await prepareExtras(frame, contents, pinPaths(places));
   return { frame, draft, items, contents, extras };
@@ -5501,7 +5310,7 @@ function drawFullMap(frame, withTerrain, keep) {
   const timed = async (text, work) => {
     const start = performance.now();
     const result = await work;
-    console.info(`Golarion Hex Map | ${((performance.now() - start) / 1000).toFixed(1)} s  ${text}`);
+    console.info(`Golarion Hex Mapper | ${((performance.now() - start) / 1000).toFixed(1)} s  ${text}`);
     return result;
   };
   job.shorePlan = () => (plans.shores === undefined ? (plans.shores = terrain ? planShores(frame, terrain) : null) : plans.shores);
@@ -5637,7 +5446,7 @@ function saveAhead(prepared, job, choice, style, whenSaved) {
       if (look.getImageData(0, 0, 8, 8).data.some((v, i) => i % 4 === 3 && v < 250)) throw new Error("There was no room for a second picture.");
       if (unwanted()) throw new Error(NOT_NEEDED);
       const blob = await canvasToBlob(copy, "image/webp", own.quality);
-      if (!unwanted()) console.info(`Golarion Hex Map | ${((performance.now() - start) / 1000).toFixed(1)} s  saving the image in the background`);
+      if (!unwanted()) console.info(`Golarion Hex Mapper | ${((performance.now() - start) / 1000).toFixed(1)} s  saving the image in the background`);
       return blob;
     } finally {
       copy.width = 0;   // gives its memory back
@@ -5646,7 +5455,7 @@ function saveAhead(prepared, job, choice, style, whenSaved) {
   ahead.timer = setTimeout(() => {
     ahead.blob = work();
     ahead.blob.then((blob) => { if (!unwanted()) whenSaved?.(blob); }, (error) => {
-      if (error?.message !== NOT_NEEDED) console.warn("Golarion Hex Map | could not save the image in the background, so it is saved at the end:", error);
+      if (error?.message !== NOT_NEEDED) console.warn("Golarion Hex Mapper | could not save the image in the background, so it is saved at the end:", error);
     });
   }, AHEAD_AFTER);
 }
@@ -5742,7 +5551,7 @@ async function createSceneFromFrame(frame, name, onProgress) {
     // Closing the map window is the same as Cancel. Only once the map is drawn does the rest go on without the window.
     running.leave = () => {
       if (running.chosen && running.job.canvas) return;
-      if (running.chosen) ui.notifications.warn("Golarion Hex Map: the map window was closed before the map was drawn, so no hex map was made.");
+      if (running.chosen) ui.notifications.warn("Golarion Hex Mapper: the map window was closed before the map was drawn, so no hex map was made.");
       running.left = true;
       reject(new Error(MAP_CLOSED));
       running.view?.cancel?.();
@@ -5819,8 +5628,8 @@ async function makeHexMap(frame, name, onProgress, running) {
     }
     await game.settings.set(MODULE_ID, "exportChoices", JSON.stringify(answer.choices));
   } catch (error) {
-    console.warn("Golarion Hex Map | could not save the choices:", error);
-    ui.notifications.warn("Golarion Hex Map: your choices could not be saved for next time. This hex map is made with them all the same.");
+    console.warn("Golarion Hex Mapper | could not save the choices:", error);
+    ui.notifications.warn("Golarion Hex Mapper: your choices could not be saved for next time. This hex map is made with them all the same.");
   }
   try {
     const { playersSee, playersSeeLabels, embedPins, embedLabels, embedExtras } = answer.options;
@@ -5829,8 +5638,8 @@ async function makeHexMap(frame, name, onProgress, running) {
     tiles = embedExtras ? [] : chosenExtras;
     selection = { playersSee, playersSeeLabels, pins: embedPins ? [] : pins, labels: embedLabels ? [] : labels };
   } catch (error) {
-    console.error("Golarion Hex Map | could not prepare pins and labels:", error);
-    ui.notifications.warn("Golarion Hex Map: the pins and labels could not be prepared. The hex map will be made without them.");
+    console.error("Golarion Hex Mapper | could not prepare pins and labels:", error);
+    ui.notifications.warn("Golarion Hex Mapper: the pins and labels could not be prepared. The hex map will be made without them.");
   }
 
   let blob = null;
@@ -5850,7 +5659,7 @@ async function makeHexMap(frame, name, onProgress, running) {
     blob = await canvasToBlob(job.canvas, "image/webp", quality);
   }
   const megabytes = (blob.size / 1048576).toFixed(1);
-  console.log(`Golarion Hex Map | image is ${megabytes} MB`);
+  console.log(`Golarion Hex Mapper | image is ${megabytes} MB`);
 
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "hex-map";
   const fileName = `${slug}-${Date.now()}.webp`;
@@ -5863,7 +5672,8 @@ async function makeHexMap(frame, name, onProgress, running) {
     downloadBlob(blob, fileName);
     throw new Error(
       `Foundry did not accept the ${megabytes} MB upload to the folder "${sceneFolder()}". If the console shows error 413, the web server in front of Foundry limits upload size. ` +
-      `The image was saved to your computer's Downloads folder as ${fileName}.`
+      `The image was saved to your computer's Downloads folder as ${fileName}.`,
+      { cause: error }
     );
   }
 
@@ -5875,40 +5685,40 @@ async function makeHexMap(frame, name, onProgress, running) {
     try {
       if (selection.pins.length) made.pins = await createPins(scene, frame, selection.pins, name, selection.playersSee, pinColour(), onProgress, look);
     } catch (error) {
-      console.error("Golarion Hex Map | pins failed:", error);
-      ui.notifications.error(`Golarion Hex Map: the hex map was made, but the pins failed: ${error?.message ?? error}`);
+      console.error("Golarion Hex Mapper | pins failed:", error);
+      ui.notifications.error(`Golarion Hex Mapper: the hex map was made, but the pins failed: ${error?.message ?? error}`);
     }
     try {
       if (selection.labels.length) made.labels = await createLabelDrawings(scene, frame, selection.labels, sceneLabelLook(), selection.playersSeeLabels, onProgress, look);
     } catch (error) {
-      console.error("Golarion Hex Map | labels failed:", error);
-      ui.notifications.error(`Golarion Hex Map: the hex map was made, but the labels failed: ${error?.message ?? error}`);
+      console.error("Golarion Hex Mapper | labels failed:", error);
+      ui.notifications.error(`Golarion Hex Mapper: the hex map was made, but the labels failed: ${error?.message ?? error}`);
     }
     if (selection.pins.length && !made.pins) {
-      ui.notifications.warn(`Golarion Hex Map: ${selection.pins.length} pins were chosen but none were created. See the console (F12) for details.`);
+      ui.notifications.warn(`Golarion Hex Mapper: ${selection.pins.length} pins were chosen but none were created. See the console (F12) for details.`);
     }
   } else {
-    console.log("Golarion Hex Map | no pins or labels were chosen, so none were added.");
+    console.log("Golarion Hex Mapper | no pins or labels were chosen, so none were added.");
   }
   try {
     await createExtraTiles(scene, tiles, slug);
   } catch (error) {
-    console.error("Golarion Hex Map | legend, compass or scale failed:", error);
-    ui.notifications.error(`Golarion Hex Map: the hex map was made, but the legend, compass rose or scale failed: ${error?.message ?? error}`);
+    console.error("Golarion Hex Mapper | legend, compass or scale failed:", error);
+    ui.notifications.error(`Golarion Hex Mapper: the hex map was made, but the legend, compass rose or scale failed: ${error?.message ?? error}`);
   }
   if (answer.options.regions && prepared.draft.terrain) {
     onProgress("Creating the terrain regions...", 0.99);
     try {
       await createTerrainRegions(scene, frame, prepared, answer.options.regionCosts);
     } catch (error) {
-      console.error("Golarion Hex Map | terrain regions failed:", error);
-      ui.notifications.error(`Golarion Hex Map: the hex map was made, but the terrain regions failed: ${error?.message ?? error}`);
+      console.error("Golarion Hex Mapper | terrain regions failed:", error);
+      ui.notifications.error(`Golarion Hex Mapper: the hex map was made, but the terrain regions failed: ${error?.message ?? error}`);
     }
   }
   made.pins += embedded?.pins.length ?? 0;
   made.labels += embedded?.spots.length ?? 0;
   scene.ghmSummary = `${made.pins} pins and ${made.labels} labels`;
-  console.log(`Golarion Hex Map | created ${scene.ghmSummary}`);
+  console.log(`Golarion Hex Mapper | created ${scene.ghmSummary}`);
   return scene;
 }
 
@@ -5963,7 +5773,7 @@ function showSettlementNames(mapInstance) {
         paint: labelPaint(paint)
       }, mapInstance.getLayer("locations--labels") ? "locations--labels" : undefined);   // the wiki's own names get the space first
     } catch (error) {
-      console.warn("Golarion Hex Map | could not add the town names:", error);
+      console.warn("Golarion Hex Mapper | could not add the town names:", error);
     }
   };
   mapInstance.on("idle", update);
@@ -6249,7 +6059,7 @@ function addMapControls(mapInstance, hasIcons, windowEl) {
     try {
       await game.settings.set(MODULE_ID, "timeIndex", value);
     } catch (error) {
-      console.warn("Golarion Hex Map | could not save the year:", error);
+      console.warn("Golarion Hex Mapper | could not save the year:", error);
     }
   });
   mapInstance.addControl(control(time), "top-left");
@@ -6373,8 +6183,8 @@ async function copyLatLong(lngLat) {
     await game.clipboard.copyPlainText(text);
     ui.notifications.info(`Copied ${text}`);
   } catch (error) {
-    console.warn("Golarion Hex Map | could not copy:", error);
-    ui.notifications.warn(`Golarion Hex Map: the browser did not allow copying. The coordinates are ${text}`);
+    console.warn("Golarion Hex Mapper | could not copy:", error);
+    ui.notifications.warn(`Golarion Hex Mapper: the browser did not allow copying. The coordinates are ${text}`);
   }
 }
 
@@ -6454,7 +6264,7 @@ function clearMap() {
 // same window, which is how a change of color scheme is shown.
 class MapWindow extends foundry.applications.api.ApplicationV2 {
   static DEFAULT_OPTIONS = {
-    id: "golarion-hexmap",
+    id: "golarion-hex-mapper",
     classes: ["ghm-window"],
     window: { title: "Golarion Map", icon: "fa-solid fa-map", resizable: true },
     position: { width: 960, height: 640 }
@@ -6549,23 +6359,23 @@ async function openMap() {
   try {
     data = await findMapData();
   } catch (error) {
-    console.error("Golarion Hex Map | could not find out whether the map data is there:", error);
-    ui.notifications.error("Golarion Hex Map: the server did not answer, so the map cannot be opened. Check the connection and try again.");
+    console.error("Golarion Hex Mapper | could not find out whether the map data is there:", error);
+    ui.notifications.error("Golarion Hex Mapper: the server did not answer, so the map cannot be opened. Check the connection and try again.");
     return;
   }
   if (!data) {
     if (game.user.isGM) await openMapDataWindow(MapDataWindow);
-    else ui.notifications.warn("Golarion Hex Map: the map data is not installed yet. A Game Master can add it.");
+    else ui.notifications.warn("Golarion Hex Mapper: the map data is not installed yet. A Game Master can add it.");
     return;
   }
   try {
     await loadMapLibrary();
   } catch (error) {
-    console.error("Golarion Hex Map | could not load MapLibre:", error);
+    console.error("Golarion Hex Mapper | could not load MapLibre:", error);
   }
   if (!maplibregl || typeof pmtiles === "undefined") {
     ui.notifications.error(
-      "Golarion Hex Map: the MapLibre or PMTiles library did not load. Check the files in the module's lib folder."
+      "Golarion Hex Mapper: the MapLibre or PMTiles library did not load. Check the files in the module's lib folder."
     );
     return;
   }
@@ -6644,8 +6454,8 @@ async function buildMap() {
 
     const header = await archive.getHeader();
     const meta = await archive.getMetadata();
-    console.log("Golarion Hex Map | PMTiles header:", header);
-    console.log("Golarion Hex Map | PMTiles metadata:", meta);
+    console.log("Golarion Hex Mapper | PMTiles header:", header);
+    console.log("Golarion Hex Mapper | PMTiles metadata:", meta);
 
     const spriteUrl = new URL(foundry.utils.getRoute(`modules/${MODULE_ID}/sprites/sprites`), window.location.origin).href;
     const fontsBase = new URL(foundry.utils.getRoute(`modules/${MODULE_ID}/fonts`), window.location.origin).href;
@@ -6862,7 +6672,7 @@ async function buildMap() {
     if (assets.fonts) showSettlementNames(map);
     const tools = addMapControls(map, assets.sprites, panel);
     messageEl.hidden = true;
-    map.on("error", (e) => console.warn("Golarion Hex Map | map warning:", e?.error ?? e));
+    map.on("error", (e) => console.warn("Golarion Hex Mapper | map warning:", e?.error ?? e));
 
     // Switches for what the map shows
     const layerNames = [
@@ -7055,8 +6865,8 @@ async function buildMap() {
       try {
         action();
       } catch (error) {
-        console.error("Golarion Hex Map | could not place the frame:", error);
-        ui.notifications.warn("Golarion Hex Map: could not place the frame. Wait for the map to finish loading and try again.");
+        console.error("Golarion Hex Mapper | could not place the frame:", error);
+        ui.notifications.warn("Golarion Hex Mapper: could not place the frame. Wait for the map to finish loading and try again.");
       }
     };
 
@@ -7078,7 +6888,7 @@ async function buildMap() {
         const reach = Math.hypot(size.hexesWide, size.hexesHigh) * size.hexMiles / 2;
         const tooBig = reach > WORLD_CIRCUMFERENCE / 4;
         if (!(typed > 0) || tooBig) {
-          if (tooBig) ui.notifications.warn("Golarion Hex Map: that frame would cover more than half the world. Choose fewer or smaller hexes.");
+          if (tooBig) ui.notifications.warn("Golarion Hex Mapper: that frame would cover more than half the world. Choose fewer or smaller hexes.");
           input.value = game.settings.get(MODULE_ID, key);
           return;
         }
@@ -7341,7 +7151,7 @@ async function buildMap() {
           content.append(await placePopupContent(nearest));
           if (map) popup.setLngLat(nearest.geometry.coordinates).setDOMContent(content).addTo(map);
         } catch (error) {
-          console.warn("Golarion Hex Map | could not show the place:", error);
+          console.warn("Golarion Hex Mapper | could not show the place:", error);
         }
       });
     }
@@ -7443,7 +7253,7 @@ async function buildMap() {
           resultsEl.appendChild(row);
         }
       } catch (error) {
-        console.error("Golarion Hex Map | search failed:", error);
+        console.error("Golarion Hex Mapper | search failed:", error);
         if (own === searches) resultsEl.textContent = "The search list could not be loaded. Check the connection to the server and try again.";
       }
     };
@@ -7481,7 +7291,7 @@ async function buildMap() {
       progressEl.textContent = "Loading the preview...";
       const say = (text, level) => {
         progressEl.textContent = text;
-        if (panel !== body) ui.notifications[level](`Golarion Hex Map: ${text}`);   // the map window was closed
+        if (panel !== body) ui.notifications[level](`Golarion Hex Mapper: ${text}`);   // the map window was closed
       };
       try {
         const name = nameInput.value.trim() || DEFAULT_SCENE_NAME;
@@ -7490,11 +7300,11 @@ async function buildMap() {
           if (times.at(-1)?.text !== text) times.push({ text, start: performance.now() });
         });
         times.push({ start: performance.now() });
-        console.info(`Golarion Hex Map | time per step:\n${times.slice(0, -1).map((t, i) => `${((times[i + 1].start - t.start) / 1000).toFixed(1)} s  ${t.text}`).join("\n")}`);
+        console.info(`Golarion Hex Mapper | time per step:\n${times.slice(0, -1).map((t, i) => `${((times[i + 1].start - t.start) / 1000).toFixed(1)} s  ${t.text}`).join("\n")}`);
         say(`Hex map "${scene.name}" created${scene.ghmSummary ? ` with ${scene.ghmSummary}` : ""}. Find it in the Scenes tab.`, "info");
       } catch (error) {
         if (error?.message === MAP_CLOSED) return;
-        console.error("Golarion Hex Map | could not create the hex map:", error);
+        console.error("Golarion Hex Mapper | could not create the hex map:", error);
         say(`Could not create the hex map: ${error?.message ?? error}`, "error");
       } finally {
         button.disabled = false;
@@ -7524,9 +7334,9 @@ async function buildMap() {
     if (windowState.sceneBar) showSceneBar(true);
     if (windowState.stylePanel) tools.showStyle(true);
   } catch (error) {
-    console.error("Golarion Hex Map | could not open the map:", error);
+    console.error("Golarion Hex Mapper | could not open the map:", error);
     messageEl.hidden = false;
     messageEl.textContent = "The map could not be opened. Press F12 and look at the Console tab for details.";
-    ui.notifications.error("Golarion Hex Map: could not open the map. See the browser console (F12).");
+    ui.notifications.error("Golarion Hex Mapper: could not open the map. See the browser console (F12).");
   }
 }
