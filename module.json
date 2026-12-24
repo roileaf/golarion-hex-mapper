@@ -29,6 +29,13 @@
     "lib/maplibre-gl.css",
     "styles/hexmap.css"
   ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ],
   "bugs": "https://github.com/roileaf/golarion-hex-mapper/issues",
   "url": "#{URL}#",
   "manifest": "#{MANIFEST}#",

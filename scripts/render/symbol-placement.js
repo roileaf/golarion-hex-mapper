@@ -7,6 +7,7 @@ import { hillGroup, SCATTER_KINDS, snowCover, treeLook } from "../look/symbols.j
 import { breathe, NOT_NEEDED, pause } from "./hidden-map.js";
 import { distanceInside, largeAreas } from "./masks.js";
 import { mountainDensity, NARROW_RANGES, narrowRanges, symbolOn, symbolSize, WOOD_EDGES, woodEdges } from "../settings/options.js";
+import { localize } from "../text.js";
 
 // For every spot, how large a symbol standing there may be: 100 for full size, less for smaller ones, 0 if none fits.
 // free marks the pixels a symbol may cover, and size is the height of a full-size symbol.
@@ -471,7 +472,7 @@ export async function planTerrainSymbols(frame, terrain, onProgress, unwanted) {
     return staysInside({ kind, x: x * 2, y: y * 2, size: size * 2, seed, look: { wide } }, counts);
   };
   for (const [index, kind] of SCATTER_KINDS.entries()) {
-    onProgress?.("Placing terrain symbols...", (0.7 * index) / SCATTER_KINDS.length);
+    onProgress?.(localize("GHM.Progress.PlacingSymbols"), (0.7 * index) / SCATTER_KINDS.length);
     await breathe();
     if (unwanted?.()) throw new Error(NOT_NEEDED);
     if (!symbolOn(kind.terrain)) continue;

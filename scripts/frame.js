@@ -109,7 +109,6 @@ export function buildFrame(centreLon, centreLat, overrides = {}) {
 
   const farthest = Math.hypot(width / 2, height / 2) / pxPerMile / radius;   // corner distance, in radians
   const distortion = (farthest / Math.sin(farthest) - 1) * 100;
-  const accuracy = `True-scale image: distances from the center are exact and the corners are stretched by about ${distortion.toFixed(2)}%.`;
 
   return {
     pxPerMile, radius, zoom,
@@ -123,11 +122,6 @@ export function buildFrame(centreLon, centreLat, overrides = {}) {
     outline: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: outlinePoints } },
     bounds: [[Math.min(...lons), bottomLat], [Math.max(...lons), topLat]],
     // Values the scene builder needs later
-    toLonLat, toPixel, width, height, hexesWide, hexesHigh, hexPx, hexMiles, flatMiles, pointy, even, circumference, centreLon, centreLat,
-    shortSummary: `${[width, height].map((side) => (side / pxPerMile).toFixed(side / pxPerMile < 10 ? 1 : 0)).join(" x ")} miles.`,
-    summary:
-      `Hex map frame: ${hexesWide} x ${hexesHigh} hexes, about ` +
-      `${(width / pxPerMile).toFixed(0)} x ${(height / pxPerMile).toFixed(0)} miles, each hex ${flatMiles} miles flat to flat. ` +
-      `Center: ${centreLat.toFixed(2)}, ${centreLon.toFixed(2)}. ${accuracy}`
+    toLonLat, toPixel, width, height, hexesWide, hexesHigh, hexPx, hexMiles, flatMiles, pointy, even, circumference, centreLon, centreLat, distortion
   };
 }

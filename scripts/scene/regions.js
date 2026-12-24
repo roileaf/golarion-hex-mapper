@@ -5,17 +5,18 @@ import { ART } from "../look/palette.js";
 import { SCATTER_KINDS } from "../look/symbols.js";
 import { WATER_CODE } from "../render/terrain.js";
 import { mapOffset } from "./scene.js";
+import { localize } from "../text.js";
 
 // The terrain types that can become scene regions, with how many times slower travel is there. These are the usual values
 // of Pathfinder's GM Core (page 209): 1 is open, 2 difficult and 3 greater difficult terrain. Water needs a boat or
 // swimming, so it does not slow anyone down by itself.
 export const REGION_TERRAINS = [
-  { id: "land", label: "Land", cost: 1 }, { id: "forest", label: "Forest", cost: 2 }, { id: "hills", label: "Hills", cost: 2 },
-  { id: "mountains", label: "Mountains", cost: 3 }, { id: "swamp", label: "Swamp", cost: 3 }, { id: "desert", label: "Desert", cost: 2 },
-  { id: "ice", label: "Ice", cost: 2 }, { id: "water", label: "Water", cost: 1 }
+  { id: "land", label: "GHM.Terrain.Land", cost: 1 }, { id: "forest", label: "GHM.Terrain.Forest", cost: 2 }, { id: "hills", label: "GHM.Terrain.Hills", cost: 2 },
+  { id: "mountains", label: "GHM.Terrain.Mountains", cost: 3 }, { id: "swamp", label: "GHM.Terrain.Swamp", cost: 3 }, { id: "desert", label: "GHM.Terrain.Desert", cost: 2 },
+  { id: "ice", label: "GHM.Terrain.Ice", cost: 2 }, { id: "water", label: "GHM.Terrain.Water", cost: 1 }
 ];
 
-export const REGION_COSTS = { 1: "x1 (open)", 2: "x2 (difficult)", 3: "x3 (greater difficult)" };
+export const REGION_COSTS = { 1: "GHM.Choices.CostOpen", 2: "GHM.Choices.CostDifficult", 3: "GHM.Choices.CostGreater" };
 export const regionCosts = (saved) => Object.fromEntries(REGION_TERRAINS.map(({ id, cost }) => [id, saved?.[id] in REGION_COSTS ? Number(saved[id]) : cost]));
 
 // Ways of moving over the ground. "travel" and "deploy" are Pathfinder's, for a party and an army.
@@ -63,9 +64,9 @@ export async function createTerrainRegions(scene, frame, { draft, items }, costs
   const settlements = items.filter((i) => i.kind === "place" && ["capital", "city", "town"].includes(i.category));   // with or without a pin
   const found = terrainHexes(scene, frame, draft, settlements);
   const regions = REGION_TERRAINS.filter(({ id }) => found.get(id).length).map(({ id, label }) => ({
-    name: label, color: colours[id], shapes: [{ type: "grid", offsets: found.get(id) }],
+    name: localize(label), color: colours[id], shapes: [{ type: "grid", offsets: found.get(id) }],
     behaviors: [{
-      name: "Movement cost", type: "modifyMovementCost",
+      name: localize("GHM.Scene.MovementCost"), type: "modifyMovementCost",
       system: { difficulties: Object.fromEntries(GROUND_MOVES.filter((move) => move in moves).map((move) => [move, costs[id]])) }
     }],
     flags: { [MODULE_ID]: { terrain: id } }

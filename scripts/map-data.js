@@ -6,6 +6,7 @@
 // They are in the module's storage folder, which Foundry keeps when the module is updated.
 
 import { MODULE_ID } from "./constants.js";
+import { localize, localizeHtml } from "./text.js";
 // The version of the wiki's map this module was made with. After raising it, renew FILES as well.
 const DATA_BUILD = "1797967072";
 const WIKI = `https://map.pathfinderwiki.com/${DATA_BUILD}`;
@@ -47,7 +48,7 @@ const partPath = (folder, { name, partSize }, n) => `${folder}/${name.replace(".
 async function request(path, options) {
   const response = await fetch(urlOf(path), options);
   if ([403, 404, 410].includes(response.status)) return null;
-  if (!response.ok) throw new Error(`The server answered with error ${response.status}.`);
+  if (!response.ok) throw new Error(localize("GHM.MapData.ServerError", { status: response.status }));
   return response;
 }
 
@@ -94,7 +95,7 @@ class PartsSource {
       const from = Math.max(offset, part.start) - part.start;
       const to = Math.min(end, part.start + part.size) - part.start;
       const response = await fetch(part.url, { signal, headers: { range: `bytes=${from}-${to - 1}` } });
-      if (!response.ok) throw new Error(`A part of the map data could not be read (error ${response.status}).`);
+      if (!response.ok) throw new Error(localize("GHM.MapData.ReadError", { status: response.status }));
       const data = new Uint8Array(await response.arrayBuffer());
       return response.status === 206 ? data : data.subarray(from, to);   // some servers always send the whole file
     }));
@@ -169,7 +170,7 @@ async function upload(folder, name, blob) {
 
 const saveJson = (folder, name, data) => upload(folder, name, new Blob([JSON.stringify(data)], { type: "application/json" }));
 
-const CONNECTION_LOST = "The connection to the server was lost. Add the file again to go on where it stopped.";
+const connectionLost = (cause) => new Error(localize("GHM.MapData.ConnectionLost"), { cause });
 
 // Saves the map file in parts. Parts that are there already, from an upload that was broken off, are not sent again.
 async function saveInParts(known, file, onProgress, stopped) {
@@ -188,7 +189,7 @@ async function saveInParts(known, file, onProgress, stopped) {
       if (!there.has(name) || !await exists(path, part.size).catch(() => false)) {
         const done = await upload(FOLDER, name, part) || (!stopped() && await upload(FOLDER, name, part));   // a second try
         if (!done) {
-          if (n > 0) throw new Error(CONNECTION_LOST);
+          if (n > 0) throw connectionLost();
           refused = true;
           break;
         }
@@ -197,7 +198,7 @@ async function saveInParts(known, file, onProgress, stopped) {
     }
     if (!refused) return record;
   }
-  throw new Error("The server did not accept the upload. The reason is usually a size limit of the web server, a full disk, or that you may not upload files.");
+  throw new Error(localize("GHM.MapData.UploadRefused"));
 }
 
 /* ---------- Acknowledgments ---------- */
@@ -205,40 +206,47 @@ async function saveInParts(known, file, onProgress, stopped) {
 const web = (address, text) => `<a href="${address}" target="_blank" rel="noopener">${text}</a>`;
 
 // Paizo's Community Use Policy prescribes the wording of the first paragraph (checked 2026-12-23). Do not change it.
-const ACKNOWLEDGMENTS = `
+// That is also why it is here and not with the texts that can be translated.
+const acknowledgments = () => `
   <section class="ghm-data-credits">
-    <h3>Acknowledgments</h3>
+    <h3>${localizeHtml("GHM.Credits.Title")}</h3>
     <p><strong>Paizo.</strong> Golarion Hex Mapper uses trademarks and/or copyrights owned by Paizo Inc., used under Paizo's Community Use Policy
       (${web("https://paizo.com/licenses/communityuse", "paizo.com/licenses/communityuse")}). We are expressly prohibited from charging you to use or
       access this content. Golarion Hex Mapper is not published, endorsed, or specifically approved by Paizo. For more information about Paizo Inc. and
       Paizo products, visit ${web("https://paizo.com", "paizo.com")}.</p>
-    <p><strong>PathfinderWiki.</strong> The names, descriptions and articles are the work of the volunteers of
-      ${web("https://pathfinderwiki.com", "PathfinderWiki")}, who share them under Paizo's Community Use Policy. See the wiki's
-      ${web("https://pathfinderwiki.com/wiki/PathfinderWiki:Copyrights", "copyright policy")} and
-      ${web("https://pathfinderwiki.com/wiki/PathfinderWiki:General_disclaimer", "disclaimer")}.</p>
-    <p><strong>PathfinderWiki map project.</strong> The map data and icons come from the
-      ${web("https://map.pathfinderwiki.com", "interactive map of Golarion")} (${web("https://pathfinderwiki.com/wiki/Map", "about the project")},
-      ${web("https://github.com/pf-wikis/mapping", "source")}), licensed under
-      ${web("https://creativecommons.org/licenses/by-nc-sa/4.0/", "CC BY-NC-SA 4.0")}. It builds on map data by
-      ${web("https://www.dungeonetics.com/golarion-geography/index.html", "John Mechalas")} and Oznogon, and on the work of many contributors
-      (${web("https://github.com/pf-wikis/mapping#acknowledgments", "their acknowledgments")}). Golarion Hex Mapper changes how the map looks and turns parts of it into hex maps.</p>
-    <p><strong>Software and font.</strong> ${web("https://github.com/maplibre/maplibre-gl-js/blob/main/LICENSE.txt", "MapLibre GL JS")} and
-      ${web("https://github.com/protomaps/PMTiles/blob/main/LICENSE", "PMTiles")} (BSD licenses),
-      ${web("https://github.com/notofonts/latin-greek-cyrillic/blob/main/OFL.txt", "Noto Sans")} (SIL Open Font License).</p>
-    <p><strong>Contact.</strong> Originally made by ${web("https://github.com/ditzer252", "ditzer252")}, maintained by ${web("https://github.com/roileaf/golarion-hex-mapper", "RoiLeaf")}.</p>
+    <p>${localize("GHM.Credits.Wiki", {
+      wiki: web("https://pathfinderwiki.com", "PathfinderWiki"),
+      copyrights: web("https://pathfinderwiki.com/wiki/PathfinderWiki:Copyrights", localizeHtml("GHM.Credits.Copyrights")),
+      disclaimer: web("https://pathfinderwiki.com/wiki/PathfinderWiki:General_disclaimer", localizeHtml("GHM.Credits.Disclaimer"))
+    })}</p>
+    <p>${localize("GHM.Credits.Project", {
+      map: web("https://map.pathfinderwiki.com", localizeHtml("GHM.Credits.Map")),
+      about: web("https://pathfinderwiki.com/wiki/Map", localizeHtml("GHM.Credits.About")),
+      source: web("https://github.com/pf-wikis/mapping", localizeHtml("GHM.Credits.Source")),
+      license: web("https://creativecommons.org/licenses/by-nc-sa/4.0/", "CC BY-NC-SA 4.0"),
+      mechalas: web("https://www.dungeonetics.com/golarion-geography/index.html", "John Mechalas"),
+      acknowledgments: web("https://github.com/pf-wikis/mapping#acknowledgments", localizeHtml("GHM.Credits.TheirAcknowledgments"))
+    })}</p>
+    <p>${localize("GHM.Credits.Software", {
+      maplibre: web("https://github.com/maplibre/maplibre-gl-js/blob/main/LICENSE.txt", "MapLibre GL JS"),
+      pmtiles: web("https://github.com/protomaps/PMTiles/blob/main/LICENSE", "PMTiles"),
+      noto: web("https://github.com/notofonts/latin-greek-cyrillic/blob/main/OFL.txt", "Noto Sans")
+    })}</p>
+    <p>${localize("GHM.Credits.Contact", {
+      author: web("https://github.com/ditzer252", "ditzer252"), maintainer: web("https://github.com/roileaf/golarion-hex-mapper", "RoiLeaf")
+    })}</p>
   </section>`;
 
 /* ---------- The window ---------- */
 
-const NOT_FINISHED = 'The files are saved, but the last step did not work, so the map does not use them yet. Check the connection to the server, then click "Open the map" to try again.';
-const megabytes = (bytes) => (bytes < 1e6 ? "0.3 MB" : `${Math.round(bytes / 1048576)} MB`);
+const megabytes = (bytes) => localizeHtml("GHM.MapData.Megabytes", { size: bytes < 1e6 ? "0.3" : Math.round(bytes / 1048576) });
 let mapDataWindow = null;
 
 export function createMapDataWindow(whenReady) {
   return class MapDataWindow extends foundry.applications.api.ApplicationV2 {
     static DEFAULT_OPTIONS = {
       id: "golarion-hex-mapper-data",
-      window: { title: "Golarion Hex Mapper: Map Data", icon: "fa-solid fa-download" },
+      window: { title: "GHM.MapData.Title", icon: "fa-solid fa-download" },
       position: { width: 680 }
     };
 
@@ -272,9 +280,9 @@ export function createMapDataWindow(whenReady) {
     // Adds a file that was just saved to the list on the server. The list is read again right before, as another Game
     // Master may be adding files too.
     async remember(record) {
-      const listed = await readJson(`${FOLDER}/files.json`).catch((error) => { throw new Error(CONNECTION_LOST, { cause: error }); });
+      const listed = await readJson(`${FOLDER}/files.json`).catch((error) => { throw connectionLost(error); });
       const files = [...(listed?.files ?? []).filter(({ name }) => name !== record.name), record];
-      if (!await saveJson(FOLDER, "files.json", { build: DATA_BUILD, files })) throw new Error(CONNECTION_LOST);
+      if (!await saveJson(FOLDER, "files.json", { build: DATA_BUILD, files })) throw connectionLost();
       this.saved = files;
     }
 
@@ -284,23 +292,22 @@ export function createMapDataWindow(whenReady) {
       const body = document.createElement("div");
       body.className = "ghm-data";
       body.innerHTML = `
-        <p>${this.older ? "A newer version of the Pathfinder Wiki's map is available. Until you add it, your present map keeps working."
-          : "Golarion Hex Mapper draws its maps from the Pathfinder Wiki's map of Golarion. That data does not come with the module, so you download it once from the wiki and add it here."}</p>
-        ${ACKNOWLEDGMENTS}
-        <h3>1. Download the map (${megabytes(MAP_FILES.reduce((sum, file) => sum + file.size, 0))})</h3>
-        <p>Click each of these links.</p>
-        <ul class="ghm-data-files ghm-data-maps">${MAP_FILES.map((file, i) => link(file, `Map piece ${i} (${megabytes(file.size)})`)).join("")}</ul>
-        <h3>2. Download the names and descriptions (3 MB)</h3>
-        <p>Click each of these links. A new tab opens with plain text. Press <kbd>Ctrl</kbd>+<kbd>S</kbd> there (<kbd>Cmd</kbd>+<kbd>S</kbd> on a Mac), save the file under the suggested name, and close the tab.</p>
-        <ul class="ghm-data-files ghm-data-small">${TEXT_FILES.map((file, i) => link(file, i ? `Places ${i - 1}` : "Search list")).join("")}</ul>
-        <h3>3. Add the files</h3>
+        <p>${localizeHtml(this.older ? "GHM.MapData.Newer" : "GHM.MapData.Intro")}</p>
+        ${acknowledgments()}
+        <h3>${localizeHtml("GHM.MapData.Step1", { size: megabytes(MAP_FILES.reduce((sum, file) => sum + file.size, 0)) })}</h3>
+        <p>${localizeHtml("GHM.MapData.Step1Text")}</p>
+        <ul class="ghm-data-files ghm-data-maps">${MAP_FILES.map((file, i) => link(file, localizeHtml("GHM.MapData.MapPiece", { number: i, size: megabytes(file.size) }))).join("")}</ul>
+        <h3>${localizeHtml("GHM.MapData.Step2")}</h3>
+        <p>${localize("GHM.MapData.Step2Text")}</p>
+        <ul class="ghm-data-files ghm-data-small">${TEXT_FILES.map((file, i) => link(file, i ? localizeHtml("GHM.MapData.Places", { number: i - 1 }) : localizeHtml("GHM.MapData.SearchList"))).join("")}</ul>
+        <h3>${localizeHtml("GHM.MapData.Step3")}</h3>
         <label class="ghm-data-drop"><input type="file" multiple>
-          <span>Drag the downloaded files here, or click to choose them. You can add several at once, in any order.</span></label>
+          <span>${localizeHtml("GHM.MapData.Drop")}</span></label>
         <progress class="ghm-progress-bar" max="1" value="0" hidden></progress>
         <p class="ghm-data-status" role="status"></p>
         <div class="ghm-data-buttons">
-          <button type="button" data-do="later">Not now</button>
-          <button type="button" data-do="open"><i class="fa-solid fa-map"></i> Open the map</button>
+          <button type="button" data-do="later">${localizeHtml("GHM.MapData.NotNow")}</button>
+          <button type="button" data-do="open"><i class="fa-solid fa-map"></i> ${localizeHtml("GHM.MapData.Open")}</button>
         </div>`;
       const drop = body.querySelector(".ghm-data-drop");
       const input = drop.querySelector("input");
@@ -320,7 +327,7 @@ export function createMapDataWindow(whenReady) {
       body.querySelector('[data-do="later"]').addEventListener("click", () => this.close());
       body.querySelector('[data-do="open"]').addEventListener("click", async () => {
         if (!await this.finish()) {
-          this.say(NOT_FINISHED);
+          this.say(localize("GHM.MapData.NotFinished"));
           return;
         }
         await this.close();
@@ -353,19 +360,19 @@ export function createMapDataWindow(whenReady) {
         const done = this.has({ name: row.dataset.file });
         row.classList.toggle("ghm-data-done", done);
         row.querySelector("i").className = done ? "fa-solid fa-circle-check" : "fa-regular fa-circle";
-        row.querySelector("i").ariaLabel = done ? "Added" : "Not added yet";
+        row.querySelector("i").ariaLabel = localize(done ? "GHM.MapData.Added" : "GHM.MapData.NotAdded");
       }
       this.body.querySelector('[data-do="open"]').disabled = this.busy || !MAP_FILES.every((file) => this.has(file));
-      this.body.querySelector('[data-do="later"]').textContent = FILES.every((file) => this.has(file)) ? "Close" : "Not now";
+      this.body.querySelector('[data-do="later"]').textContent = localize(FILES.every((file) => this.has(file)) ? "GHM.MapData.Close" : "GHM.MapData.NotNow");
     }
 
     summary() {
-      if (this.unknown) return "The server did not answer, so it is not known which files are there already. Check the connection, then close this window and open it again.";
+      if (this.unknown) return localize("GHM.MapData.Unknown");
       const maps = MAP_FILES.filter((file) => !this.has(file)).length;
       const texts = TEXT_FILES.filter((file) => !this.has(file)).length;
-      if (!maps && !texts) return "Everything is there.";
-      if (!maps) return `The map is ready. Still missing: ${texts} of the files with names and descriptions. Without them, some places have no name or description.`;
-      return `Still missing: ${[`${maps} of the 3 map pieces`, texts && `${texts} of the 11 files with names and descriptions`].filter(Boolean).join(" and ")}.`;
+      if (!maps && !texts) return localize("GHM.MapData.Complete");
+      if (!maps) return localize("GHM.MapData.MissingTexts", { texts });
+      return localize(texts ? "GHM.MapData.MissingBoth" : "GHM.MapData.MissingMaps", { maps, texts });
     }
 
     async add(files) {
@@ -382,10 +389,10 @@ export function createMapDataWindow(whenReady) {
         await makeFolder(FOLDER);
         while (this.waiting.length && !this.closed) {
           const file = this.waiting.shift();
-          this.say(`Checking ${file.name}...`, 0);
+          this.say(localize("GHM.MapData.Checking", { file: file.name }), 0);
           const known = await recognize(file);
           if (!known) {
-            problem += `"${file.name}" is not one of these files, or its download is not complete. `;
+            problem += `${localize("GHM.MapData.WrongFile", { file: file.name })} `;
             continue;
           }
           if (this.has(known)) continue;
@@ -403,15 +410,15 @@ export function createMapDataWindow(whenReady) {
       this.busy = false;
       if (this.closed) return;
       this.showState();
-      this.say([problem.trim(), finished ? this.summary() : NOT_FINISHED].filter(Boolean).join(" "));
+      this.say([problem.trim(), finished ? this.summary() : localize("GHM.MapData.NotFinished")].filter(Boolean).join(" "));
     }
 
     async save(known, file) {
-      const text = `Saving ${file.name} on the server...`;
+      const text = localize("GHM.MapData.Saving", { file: file.name });
       this.say(text, 0);
       if (known.map) return saveInParts(known, file, (part) => this.say(`${text} ${Math.floor(part * 100)}%`, part), () => this.closed);
       if (!await upload(FOLDER, known.name.split("/").pop(), new Blob([file], { type: "application/json" }))) {
-        throw new Error("The server did not accept the upload. You may not be allowed to upload files, or the disk is full.");
+        throw new Error(localize("GHM.MapData.SmallUploadRefused"));
       }
       return { name: known.name, size: known.size };
     }

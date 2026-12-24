@@ -66,10 +66,10 @@ jobs:
 
       - name: Package
         run: |
-          zip -qr module.zip module.json README.md LICENSE scripts styles lib fonts sprites
+          zip -qr module.zip module.json README.md LICENSE lang scripts styles lib fonts sprites
           unzip -Z1 module.zip > contents.txt
           # Everything the manifest names, and what the code loads by itself
-          for file in $(jq -r '.scripts[], .esmodules[], .styles[], .license' module.json) \
+          for file in $(jq -r '.scripts[], .esmodules[], .styles[], .languages[].path, .license' module.json) \
             lib/maplibre-gl.mjs lib/maplibre-gl-worker.mjs lib/licenses/maplibre-gl-LICENSE.txt lib/licenses/pmtiles-LICENSE.txt lib/licenses/fflate-LICENSE.txt \
             fonts/NotoSans-Medium/0-255.pbf fonts/OFL.txt sprites/sprites.json sprites/sprites.png sprites/CREDITS.txt sprites/stars.webp; do
             grep -qxF "$file" contents.txt || { echo "::error::$file is missing from module.zip"; exit 1; }

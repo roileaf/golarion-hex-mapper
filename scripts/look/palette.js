@@ -1,6 +1,7 @@
 // The color schemes, and the colors that are in use now (ART).
 
 import { MODULE_ID } from "../constants.js";
+import { localize, notify } from "../text.js";
 
 // Style files from Watabou's Perilous Shores generator are flat JSON files of named settings.
 // These are the ones this module understands. Anything else in a file is ignored.
@@ -13,7 +14,7 @@ const DRAWING = {   // how the built-in color schemes are drawn
 export const BUILTIN_PALETTES = {
   // The colours of the wiki's own map. "wiki" keeps two things a scheme cannot say: its shades of ice and its name colours.
   wiki: {
-    ...DRAWING, label: "PathfinderWiki", wiki: true, colorForeground: "#46506a", textColor: "#46506a", colorBackground: ["#f8f1e1"], outlineColor: "#f8f1e1",
+    ...DRAWING, label: "GHM.Schemes.Wiki", wiki: true, colorForeground: "#46506a", textColor: "#46506a", colorBackground: ["#f8f1e1"], outlineColor: "#f8f1e1",
     colorWater: "#8ab4f8",
     tints: {
       deep: "#6ea0f5", forest: "#bbe2c6", hills: "#ebe3cd", mountains: "#ded4b8", desert: "#fff7be", swamp: "#b7c5bc", ice: "#fdfbf7",
@@ -26,7 +27,7 @@ export const BUILTIN_PALETTES = {
     }
   },
   vivid: {
-    ...DRAWING, label: "Vivid", colorForeground: "#2b2a3a", textColor: "#2b2a3a", colorBackground: ["#dff2bd"], outlineColor: "#dff2bd",
+    ...DRAWING, label: "GHM.Schemes.Vivid", colorForeground: "#2b2a3a", textColor: "#2b2a3a", colorBackground: ["#dff2bd"], outlineColor: "#dff2bd",
     colorWater: "#62bdf0",
     tints: {
       deep: "#2f93d8", forest: "#86d36b", hills: "#cf944f", mountains: "#a5673a", desert: "#ffe338", swamp: "#4fb596", ice: "#ffffff",
@@ -39,7 +40,7 @@ export const BUILTIN_PALETTES = {
     }
   },
   muted: {
-    ...DRAWING, label: "Muted", colorForeground: "#4d4a45", textColor: "#4d4a45", colorBackground: ["#e6e1d3"], outlineColor: "#e6e1d3",
+    ...DRAWING, label: "GHM.Schemes.Muted", colorForeground: "#4d4a45", textColor: "#4d4a45", colorBackground: ["#e6e1d3"], outlineColor: "#e6e1d3",
     colorWater: "#aabdc4",
     tints: {
       deep: "#8da5af", forest: "#b4c4a1", hills: "#d3c4a0", mountains: "#c4b18c", desert: "#ecdca6", swamp: "#98ad9c", ice: "#fbfaf6",
@@ -53,7 +54,7 @@ export const BUILTIN_PALETTES = {
   },
   // All tan, brown and beige; every symbol has the same fill and the same brown lines
   parchment: {
-    ...DRAWING, label: "Parchment", colorForeground: "#46301c", textColor: "#46301c", colorBackground: ["#f4e8cf"], outlineColor: "#f4e8cf",
+    ...DRAWING, label: "GHM.Schemes.Parchment", colorForeground: "#46301c", textColor: "#46301c", colorBackground: ["#f4e8cf"], outlineColor: "#f4e8cf",
     colorWater: "#b5a88f",
     tints: {
       deep: "#978b7f", forest: "#bb9f6e", hills: "#dcc6a0", mountains: "#ccb187", desert: "#efd6a0", swamp: "#a58a58", ice: "#fffcf5",
@@ -66,7 +67,7 @@ export const BUILTIN_PALETTES = {
     }
   },
   blue: {
-    ...DRAWING, label: "Blue", colorForeground: "#1f3354", textColor: "#1f3354", colorBackground: ["#c3dcf3"], outlineColor: "#e6f1fb",
+    ...DRAWING, label: "GHM.Schemes.Blue", colorForeground: "#1f3354", textColor: "#1f3354", colorBackground: ["#c3dcf3"], outlineColor: "#e6f1fb",
     colorWater: "#f3f3f3",
     tints: {
       deep: "#eaeaea", forest: "#8cc3cb", hills: "#abbdec", mountains: "#95a5de", desert: "#e0d2f2", swamp: "#70a6ad", ice: "#caf3f4",
@@ -79,7 +80,7 @@ export const BUILTIN_PALETTES = {
     }
   },
   grey: {
-    ...DRAWING, label: "Grey", colorForeground: "#2b2b2b", textColor: "#2b2b2b", colorBackground: ["#eeeeee"], outlineColor: "#eeeeee",
+    ...DRAWING, label: "GHM.Schemes.Grey", colorForeground: "#2b2b2b", textColor: "#2b2b2b", colorBackground: ["#eeeeee"], outlineColor: "#eeeeee",
     colorWater: "#98a1aa",
     tints: {
       deep: "#7a838d", forest: "#a9afa8", hills: "#cfcdca", mountains: "#bdbab6", desert: "#e0ddd3", swamp: "#8a928e", ice: "#ffffff",
@@ -105,15 +106,34 @@ export function chosenStyle() {
 
 // The colours that can be chosen in the Custom scheme, as shown under Map Color Style
 export const CUSTOM_COLOURS = {
-  "Terrain": { land: "Land", water: "Water", deep: "Deep water", forest: "Forest", hills: "Hills", mountains: "Mountains", desert: "Desert", swamp: "Swamp", ice: "Ice" },
-  "Terrain symbols": {
-    tree: "Trees", peak: "Mountains", snow: "Snow", hill: "Hills", outline: "Outlines of these", reeds: "Reeds in swamps", dunes: "Dunes", floes: "Lines on ice", ink: "Coast and rivers"
+  terrain: {
+    title: "GHM.Terrain.Title",
+    colours: {
+      land: "GHM.Terrain.Land", water: "GHM.Terrain.Water", deep: "GHM.Terrain.Deep", forest: "GHM.Terrain.Forest", hills: "GHM.Terrain.Hills",
+      mountains: "GHM.Terrain.Mountains", desert: "GHM.Terrain.Desert", swamp: "GHM.Terrain.Swamp", ice: "GHM.Terrain.Ice"
+    }
   },
-  "Roads and buildings": { road: "Roads", building: "Buildings", wall: "City walls", bridge: "Bridges" },
-  "Borders": { region: "Regions", subregion: "Subregions", nation: "Nations", province: "Provinces", district: "Districts" }
+  symbols: {
+    title: "GHM.CustomColors.Symbols",
+    colours: {
+      tree: "GHM.CustomColors.Trees", peak: "GHM.Terrain.Mountains", snow: "GHM.CustomColors.Snow", hill: "GHM.Terrain.Hills", outline: "GHM.CustomColors.Outlines",
+      reeds: "GHM.CustomColors.Reeds", dunes: "GHM.CustomColors.Dunes", floes: "GHM.CustomColors.IceLines", ink: "GHM.CustomColors.Ink"
+    }
+  },
+  roads: {
+    title: "GHM.CustomColors.RoadsAndBuildings",
+    colours: { road: "GHM.CustomColors.Roads", building: "GHM.CustomColors.Buildings", wall: "GHM.CustomColors.Walls", bridge: "GHM.CustomColors.Bridges" }
+  },
+  borders: {
+    title: "GHM.CustomColors.Borders",
+    colours: {
+      region: "GHM.CustomColors.Regions", subregion: "GHM.CustomColors.Subregions", nation: "GHM.CustomColors.Nations",
+      province: "GHM.CustomColors.Provinces", district: "GHM.CustomColors.Districts"
+    }
+  }
 };
 
-export const CUSTOM_KEYS = Object.values(CUSTOM_COLOURS).flatMap((group) => Object.keys(group));
+export const CUSTOM_KEYS = Object.values(CUSTOM_COLOURS).flatMap(({ colours }) => Object.keys(colours));
 
 // A built-in scheme as a list of colours to start a custom one from
 export function schemeColours(key) {
@@ -273,7 +293,7 @@ export async function resolveLook() {
       return artFromPalette(paletteFromWatabou(await response.json()));
     } catch (error) {
       console.warn("Golarion Hex Mapper | could not load the style file:", error);
-      ui.notifications.warn(`Golarion Hex Mapper: could not load that style file, so the ${BUILTIN_PALETTES[DEFAULT_STYLE].label} colors are being used.`);
+      notify("warn", "GHM.Schemes.FileFailed", { scheme: localize(BUILTIN_PALETTES[DEFAULT_STYLE].label) });
     }
   }
   return artFromPalette(paletteFromWatabou(BUILTIN_PALETTES[DEFAULT_STYLE]));

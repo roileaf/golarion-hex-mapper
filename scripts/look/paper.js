@@ -6,7 +6,7 @@ import { ART, withAlpha } from "./palette.js";
 
 // Paper grain and a gentle darkening toward the edges, applied to the finished image.
 // Light grain is soft, as an image file stores soft changes in far less room than the strong grain's single specks
-export const GRAINS = { off: "Off", light: "Light", strong: "Strong (makes the file much larger)" };
+export const GRAINS = { off: "GHM.Choices.GrainOff", light: "GHM.Choices.GrainLight", strong: "GHM.Choices.GrainStrong" };
 
 export const savedGrain = () => {
   const choice = game.settings.get(MODULE_ID, "grain");

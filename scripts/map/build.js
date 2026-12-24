@@ -18,6 +18,7 @@ import { setUpStylePanel } from "./style-panel.js";
 import { buildBaseStyle } from "./style.js";
 import { installIcons } from "../marks/icons.js";
 import { limitConcurrency, markMissingTiles, unpackMapData, wikiAssetsAvailable } from "../render/tiles.js";
+import { localize, notify } from "../text.js";
 
 // Sets up the map and all its controls in the window's content
 export async function buildMap() {
@@ -106,7 +107,7 @@ export async function buildMap() {
   } catch (error) {
     console.error("Golarion Hex Mapper | could not open the map:", error);
     messageEl.hidden = false;
-    messageEl.textContent = "The map could not be opened. Press F12 and look at the Console tab for details.";
-    ui.notifications.error("Golarion Hex Mapper: could not open the map. See the browser console (F12).");
+    messageEl.textContent = localize("GHM.Errors.OpenMap");
+    notify("error", "GHM.Errors.OpenMapNote");
   }
 }

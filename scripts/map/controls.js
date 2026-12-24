@@ -6,6 +6,7 @@ import { buildLegend } from "./legend.js";
 import { maplibregl } from "./library.js";
 import { colourLegendIcons } from "./mark-colours.js";
 import { mapState } from "./state.js";
+import { localize, localizeHtml } from "../text.js";
 
 // First year of each era in the map file. search.json gives them: its entries carry both an era number and a year.
 // Update this list together with the map data, because borders that change add an era. The last one is the present day (era 0).
@@ -16,11 +17,11 @@ function eraName(era) {
   const index = era + ERA_STARTS.length - 1;
   const start = ERA_STARTS[index];
   const next = ERA_STARTS[index + 1];
-  const year = (number) => `<a href="https://pathfinderwiki.com/wiki/${number}_AR" target="_blank" rel="noopener">${number} AR</a>`;
-  if (start === undefined) return `Era ${era}`;
-  if (start === null) return `before ${year(next)}`;
-  if (next === undefined) return `since ${year(start)}`;
-  return next - 1 === start ? year(start) : `${year(start)} - ${year(next - 1)}`;
+  const year = (number) => `<a href="https://pathfinderwiki.com/wiki/${number}_AR" target="_blank" rel="noopener">${localizeHtml("GHM.Years.Year", { year: number })}</a>`;
+  if (start === undefined) return localizeHtml("GHM.Years.Unknown", { era });
+  if (start === null) return localize("GHM.Years.Before", { year: year(next) });
+  if (next === undefined) return localize("GHM.Years.Since", { year: year(start) });
+  return next - 1 === start ? year(start) : localize("GHM.Years.Span", { from: year(start), to: year(next - 1) });
 }
 
 // The buttons and panels the wiki shows on top of its map: timeline, globe, zoom, legend, scale and credits
@@ -42,7 +43,7 @@ export function addMapControls(mapInstance, hasIcons, windowEl) {
   mapInstance.addControl(new maplibregl.NavigationControl({ showCompass: true }), "top-right");
   const compass = mapInstance.getContainer().querySelector(".maplibregl-ctrl-compass");
   if (compass) {
-    compass.title = "Drag to turn the map, click to put north up";
+    compass.title = localize("GHM.Map.Compass");
     compass.setAttribute("aria-label", compass.title);
   }
   // While the map is turned, names stay level so they can be read
@@ -60,8 +61,9 @@ export function addMapControls(mapInstance, hasIcons, windowEl) {
   mapInstance.on("rotateend", levelNames);
   mapInstance.on("style.load", levelNames);
 
-  const addButton = (className, title, drawing, onClick) => {
+  const addButton = (className, key, drawing, onClick) => {
     const element = group();
+    const title = localizeHtml(key);
     element.innerHTML = `
       <button type="button" class="ghm-tool ${className}" title="${title}" aria-label="${title}" aria-expanded="false">
         <svg class="ghm-tool-icon" viewBox="0 0 24 24" aria-hidden="true">${drawing}</svg>
@@ -88,9 +90,9 @@ export function addMapControls(mapInstance, hasIcons, windowEl) {
     show(stylePanel, styleButton, open);
     if (open) show(legend, legendButton, false);
   };
-  const legendButton = addButton("ghm-legend-toggle", "Legend",
+  const legendButton = addButton("ghm-legend-toggle", "GHM.Common.Legend",
     '<rect x="3" y="4" width="6" height="6" rx="1"/><circle cx="6" cy="17" r="3"/><path d="M13 7h8M13 17h8"/>', () => showLegend(legend.hidden));
-  const styleButton = addButton("ghm-style-toggle", "Map color style and layers",
+  const styleButton = addButton("ghm-style-toggle", "GHM.Map.StyleButton",
     '<path d="M12 4l9 5-9 5-9-5z"/><path d="M3 14l9 5 9-5"/>', () => showStyle(stylePanel.hidden));
   legend.dataset.icons = hasIcons ? "1" : "";
   legend.addEventListener("click", (event) => { if (event.target.closest(".ghm-legend-close")) showLegend(false); });
@@ -100,7 +102,7 @@ export function addMapControls(mapInstance, hasIcons, windowEl) {
   const era = Math.min(0, Math.max(1 - ERA_STARTS.length, Number(game.settings.get(MODULE_ID, "timeIndex")) || 0));
   const time = group("ghm-timeline");
   time.innerHTML = `<label>${eraName(era)}</label>
-    <input type="range" min="${1 - ERA_STARTS.length}" max="0" step="1" value="${era}" aria-label="Year shown on the map">`;
+    <input type="range" min="${1 - ERA_STARTS.length}" max="0" step="1" value="${era}" aria-label="${localizeHtml("GHM.Years.Slider")}">`;
   const slider = time.querySelector("input");
   slider.addEventListener("input", () => {
     time.querySelector("label").innerHTML = eraName(Number(slider.value));

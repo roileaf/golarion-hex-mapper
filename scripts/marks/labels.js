@@ -7,6 +7,7 @@ import { CAPITAL_SIZE, isCapital, LABEL_SIZES } from "./categories.js";
 import { pinIcon, pinSizeIn } from "./icons.js";
 import { mapOffset } from "../scene/scene.js";
 import { markLook } from "../settings/options.js";
+import { localizeCount } from "../text.js";
 
 // Turns the harvested names into label items positioned on the scene picture
 export function prepareLabels(frame, store) {
@@ -232,7 +233,7 @@ export async function placeLabels(frame, items, { exportIconScale: iconScale, ex
 
 // Makes each chosen label its own text drawing, so it can be selected, moved, edited, hidden or deleted
 export async function createLabelDrawings(scene, frame, items, { colour, halo }, playersSee, onProgress, look = markLook()) {
-  onProgress?.(`Creating ${items.length} labels...`, 0.98);
+  onProgress?.(localizeCount("GHM.Progress.Labels", items.length), 0.98);
   const { family, spots } = await placeLabels(frame, items, look);
   const fillNone = CONST.DRAWING_FILL_TYPES?.NONE ?? 0;
   const offset = mapOffset(scene);

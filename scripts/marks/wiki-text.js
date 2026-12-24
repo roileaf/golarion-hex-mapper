@@ -1,5 +1,7 @@
 // Reads the wiki's HTML safely.
 
+import { localizeHtml } from "../text.js";
+
 export function decodeEntities(text) {
   return text.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 }
@@ -62,10 +64,9 @@ export function safeHtmlFragment(html) {
 // through safeHtmlFragment, so a journal never has pictures or anything else that is loaded from somewhere.
 export function journalText({ description, link }) {
   const page = document.createElement("div");
-  page.append(safeHtmlFragment(`${description}${link ? `<p><a href="${link}">PathfinderWiki article</a></p>` : ""}`));
-  if (description.includes("spoilerWarning")) page.insertAdjacentHTML("afterbegin", "<p><strong>SPOILER</strong></p>");   // the wiki's own mark
+  page.append(safeHtmlFragment(`${description}${link ? `<p><a href="${link}">${localizeHtml("GHM.Journal.Article")}</a></p>` : ""}`));
+  if (description.includes("spoilerWarning")) page.insertAdjacentHTML("afterbegin", `<p><strong>${localizeHtml("GHM.Journal.Spoiler")}</strong></p>`);   // the wiki's own mark
   for (const a of page.querySelectorAll("a")) for (const name of ["target", "rel"]) a.removeAttribute(name);   // Foundry sees to that
   return page.innerHTML;
 }
 
-export const escapeHtml = (text) => String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));

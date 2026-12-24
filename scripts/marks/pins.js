@@ -7,17 +7,18 @@ import { LEAST_PIN, pinIcon, pinSizeIn } from "./icons.js";
 import { journalText } from "./wiki-text.js";
 import { mapOffset } from "../scene/scene.js";
 import { markLook } from "../settings/options.js";
+import { localize, localizeCount } from "../text.js";
 
 // One journal page per selected place, and a map note for each, placed on the map
 export async function createPins(scene, frame, places, sceneName, playersSee, colour, onProgress, look = markLook()) {
-  onProgress?.(`Creating ${places.length} pins...`, 0.97);
+  onProgress?.(localizeCount("GHM.Progress.Pins", places.length), 0.97);
   const levels = CONST.DOCUMENT_OWNERSHIP_LEVELS;
   const pages = places.map((place, index) => ({
     name: place.name, sort: (index + 1) * 1000, type: "text",
     text: { content: journalText(place), format: CONST.JOURNAL_ENTRY_PAGE_FORMATS?.HTML ?? 1 }
   }));
   const journal = await getDocumentClass("JournalEntry").create({
-    name: `${sceneName} - places`, pages,
+    name: localize("GHM.Journal.Name", { scene: sceneName }), pages,
     ownership: { default: playersSee ? levels.OBSERVER : levels.NONE }
   });
   const ordered = journal.pages.contents.sort((a, b) => a.sort - b.sort);

@@ -13,6 +13,7 @@ import { planShores } from "../render/shores.js";
 import { planTerrainSymbols } from "../render/symbol-placement.js";
 import { terrainCollector } from "../render/terrain.js";
 import { prepareExtras, sceneContents } from "./extras.js";
+import { localize, notify } from "../text.js";
 
 const DRAFT_SIDE = 1792;
 
@@ -41,28 +42,21 @@ export async function prepareExport(frame, keep) {
   const placeNames = new Set(places.filter((p) => p.category !== "inside").map((p) => p.name));
   const items = [...places, ...prepareLabels(frame, harvestedLabels).filter((label) => label.category !== "region" || !placeNames.has(label.name))];
   if (placeTextCache?.failed || searchPointCache?.failed) {
-    ui.notifications.warn(
-      "Golarion Hex Mapper: some names and descriptions could not be loaded from the server, so some places have no description or are not listed. " +
-      "To get them all, click Cancel and then Create Hex Map again."
-    );
+    notify("warn", "GHM.Create.TextsFailed");
   } else if (haveText && stats.inside >= 5 && stats.withText < stats.inside * 0.3) {
-    ui.notifications.warn(
-      `Golarion Hex Mapper: only ${stats.withText} of the ${stats.inside} places in this frame were found in the place information files, so most pins will have no description or wiki link. ` +
-      "The files with names and descriptions are probably from another version than the map. You can check them under Map Data in the module's settings."
-    );
+    notify("warn", "GHM.Create.FewTexts", { found: stats.withText, all: stats.inside });
   }
   const report = harvestLocations.report ?? {};
   console.log("Golarion Hex Mapper | place records:", JSON.parse(JSON.stringify(report)), "| places seen by the map:", stats, "| names found:", harvestedLabels.size, "| items offered:", items.length);
   if (!places.some((p) => p.kind === "place")) {
-    ui.notifications.warn(
-      `Golarion Hex Mapper: no places could be added. The hidden map was asked ${report.calls ?? 0} times and returned ${report.rawSource ?? 0} place records ` +
-      `(${report.rawRendered ?? 0} by the second method${report.error ? `; error: ${report.error}` : ""}). ` +
-      `Rejected: ${JSON.stringify(report.rejected ?? {})}. Sample: ${JSON.stringify(report.sample ?? null)}. ` +
-      `${stats.seen} places were kept, ${stats.inside} inside the frame, ${stats.withText} of those found in the place information files (${stats.filesLoaded} entries loaded), ` +
-      `${stats.groups} were groups and ${stats.unnamed} had no name.`
-    );
+    const { seen, inside, withText, filesLoaded: loaded, groups, unnamed } = stats;
+    notify("warn", "GHM.Create.NoPlaces", {
+      calls: report.calls ?? 0, source: report.rawSource ?? 0, rendered: report.rawRendered ?? 0,
+      error: report.error ? localize("GHM.Create.NoPlacesError", { error: report.error }) : "",
+      rejected: JSON.stringify(report.rejected ?? {}), sample: JSON.stringify(report.sample ?? null), seen, inside, withText, loaded, groups, unnamed
+    });
   }
-  if (!haveText) ui.notifications.warn("Golarion Hex Mapper: the files with names and descriptions are missing (see Map Data in the module's settings), so only places whose names are in the map are listed.");
+  if (!haveText) notify("warn", "GHM.Create.NoTexts");
   const contents = sceneContents(frame, draft.terrain, smallCopy(draft.canvas, frame));
   const extras = await prepareExtras(frame, contents, pinPaths(places));
   return { frame, draft, items, contents, extras };

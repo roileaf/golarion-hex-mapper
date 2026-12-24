@@ -4,6 +4,7 @@ import { maplibregl } from "./library.js";
 import { mapState } from "./state.js";
 import { candidateIds, firstPoint, loadPlaceText, placeTextCache, resolvePlaceInfo } from "../marks/place-files.js";
 import { safeHtmlFragment } from "../marks/wiki-text.js";
+import { localize } from "../text.js";
 
 // The details shown in a bubble when a place is clicked in the map window
 async function placePopupContent(feature) {
@@ -14,7 +15,7 @@ async function placePopupContent(feature) {
   const wrapper = document.createElement("div");
   wrapper.className = "ghm-popup-body";
   const title = document.createElement("h3");
-  title.textContent = info?.name || properties.label || "Unnamed place";
+  title.textContent = info?.name || properties.label || localize("GHM.Place.Unnamed");
   wrapper.appendChild(title);
   if (info?.link) {
     const paragraph = document.createElement("p");
@@ -22,7 +23,7 @@ async function placePopupContent(feature) {
     link.href = info.link;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
-    link.textContent = "Open wiki article";
+    link.textContent = localize("GHM.Place.OpenArticle");
     paragraph.appendChild(link);
     wrapper.appendChild(paragraph);
   }
@@ -31,13 +32,13 @@ async function placePopupContent(feature) {
   if (!info || (!info.link && !info.description && !info.isGroup)) {
     const note = document.createElement("p");
     if (!text) {
-      note.textContent = "The files with names and descriptions are missing, so no wiki details are available. A Game Master can add them under Map Data in the module's settings.";
+      note.textContent = localize("GHM.Place.NoFiles");
     } else if (!info && placeTextCache?.failed) {
-      note.textContent = "The details of this place could not be loaded. Click it again in a moment to try once more.";
+      note.textContent = localize("GHM.Place.LoadFailed");
     } else if (!info) {
-      note.textContent = `This place (ID ${properties.fid}) is not in the place information files. If this happens for most places, the files with names and descriptions are probably from another version than the map. A Game Master can check them under Map Data in the module's settings.`;
+      note.textContent = localize("GHM.Place.NotFound", { id: properties.fid });
     } else {
-      note.textContent = "The wiki has no article for this place.";
+      note.textContent = localize("GHM.Place.NoArticle");
     }
     wrapper.appendChild(note);
   }

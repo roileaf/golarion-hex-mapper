@@ -1,12 +1,16 @@
 // Reads the choices for hex maps from the settings, within their limits.
 
 import { MODULE_ID } from "../constants.js";
+import { localize } from "../text.js";
 
 // Whether terrain symbols are drawn
 export const symbolsWanted = () => !!game.settings.get(MODULE_ID, "scatterSymbols");
 
 // How large the symbols of a terrain are, as chosen in the terrain style window. 1 is the normal size.
-export const SYMBOL_NAMES = { mountains: "Mountains", hills: "Hills", forest: "Forests", swamp: "Swamps", desert: "Deserts", ice: "Ice" };
+export const SYMBOL_NAMES = {
+  mountains: "GHM.TerrainStyle.Mountains", hills: "GHM.TerrainStyle.Hills", forest: "GHM.TerrainStyle.Forests",
+  swamp: "GHM.TerrainStyle.Swamps", desert: "GHM.TerrainStyle.Deserts", ice: "GHM.TerrainStyle.Ice"
+};
 export const SYMBOL_RANGE = { min: 0.6, max: 2, step: 0.05 };
 
 export function symbolSize(terrain) {
@@ -30,7 +34,7 @@ export const NARROW_RANGES = {
   bold: { sizes: [0.3, 0.25, 0.2, 0.16, 0.13, 0.1, 0.08], share: 0.42, gap: 0.8 }
 };
 
-export const NARROW_NAMES = { strict: "Strict", moderate: "Moderate", bold: "Bold" };
+export const NARROW_NAMES = { strict: "GHM.TerrainStyle.Strict", moderate: "GHM.TerrainStyle.Moderate", bold: "GHM.TerrainStyle.Bold" };
 export const narrowRanges = () => { const choice = game.settings.get(MODULE_ID, "narrowRanges"); return choice in NARROW_RANGES ? choice : "moderate"; };
 
 // How far trees may stand over the edge of a wood, onto plain land and hills: the middle of a tree at most this far
@@ -57,7 +61,7 @@ export function markLook() {
   return { exportIconScale: size("exportIconScale"), exportTextScale: size("exportTextScale"), labelFont: String(game.settings.get(MODULE_ID, "labelFont") || "Signika"), adjustLabels: !!game.settings.get(MODULE_ID, "adjustLabels") };
 }
 
-export const DEFAULT_SCENE_NAME = "Golarion Hex Map";   // for a scene without a name of its own
+export const defaultSceneName = () => localize("GHM.Common.DefaultSceneName");   // for a scene without a name of its own
 
 // In the world's own folder, beside the pictures Foundry keeps there, so a backup of the world has the hex maps too.
 // "assets/golarion-hex-maps" until 2026-12-24.
@@ -73,5 +77,5 @@ export const savedImageQuality = () => Math.min(1, Math.max(0.5, Number(game.set
 
 // How far neighbouring terrains fade into each other, as a part of a hex
 export const BLENDS = { off: 0, narrow: 0.12, medium: 0.3, wide: 0.6 };
-export const BLEND_NAMES = { off: "Off (hard edges)", narrow: "Narrow", medium: "Medium", wide: "Wide" };
+export const BLEND_NAMES = { off: "GHM.TerrainStyle.BlendOff", narrow: "GHM.TerrainStyle.BlendNarrow", medium: "GHM.TerrainStyle.BlendMedium", wide: "GHM.TerrainStyle.BlendWide" };
 export const terrainBlend = () => { const choice = game.settings.get(MODULE_ID, "terrainBlend"); return choice in BLENDS ? choice : "narrow"; };

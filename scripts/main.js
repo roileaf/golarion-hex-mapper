@@ -11,6 +11,7 @@ import { candidateIds, firstPoint, loadPlaceText, lookupPlaceEntry, resolvePlace
 import { buildScene, setSceneBackground, toggleMapLabels } from "./scene/scene.js";
 import { defaultSceneFolder } from "./settings/options.js";
 import { RestoreDefaults } from "./settings/restore-defaults.js";
+import { localize, localizeHtml } from "./text.js";
 import "./marks/canvas-hooks.js";
 
 Hooks.once("init", () => {
@@ -23,32 +24,31 @@ Hooks.once("init", () => {
 
   /* Shown in Foundry's settings, in this order. What the map window or the export window has a control for is not repeated here. */
   add("hexOrientation", {
-    name: "Hex direction", type: String, default: "pointy", onChange,
-    hint: "Which way the hexes of new hex maps point.",
-    choices: { pointy: "Points up (hexes in rows)", flat: "Flat side up (hexes in columns)" }
+    name: "GHM.Settings.HexOrientation.Name", type: String, default: "pointy", onChange,
+    hint: "GHM.Settings.HexOrientation.Hint",
+    choices: { pointy: "GHM.Settings.HexOrientation.Pointy", flat: "GHM.Settings.HexOrientation.Flat" }
   });
   add("hexOffset", {
-    name: "First row or column", type: String, default: "odd", onChange,
-    hint: "Whether the first row (or column) starts with a whole or a half hex. The frame on the map shows the result, and the new hex map is set up to match.",
+    name: "GHM.Settings.HexOffset.Name", type: String, default: "odd", onChange,
+    hint: "GHM.Settings.HexOffset.Hint",
     // The saved values keep their old names, so saved settings still give the same layout
-    choices: { odd: "Starts with a whole hex", even: "Starts with a half hex" }
+    choices: { odd: "GHM.Settings.HexOffset.Odd", even: "GHM.Settings.HexOffset.Even" }
   });
   add("sceneFolder", {
-    name: "Folder for hex map images", type: String, default: defaultSceneFolder(), filePicker: "folder",
-    hint: `Where the images of new hex maps are saved, inside Foundry's data folder. The folder is made if it does not exist. Hex maps you already have keep their images where they are. Leave it empty to use this world's own folder, "${defaultSceneFolder()}", which is part of Foundry's backups of the world.`
+    name: "GHM.Settings.SceneFolder.Name", type: String, default: defaultSceneFolder(), filePicker: "folder"   // its hint is added below
   });
   add("supersample", {
-    name: "Edge smoothing", type: Number, default: 2,
-    hint: "How finely a hex map is drawn before it is reduced to its final size. Lower it if making a hex map is slow or runs out of memory.",
-    choices: { 1: "Off (fastest)", 1.5: "Medium", 2: "Full (recommended)" }
+    name: "GHM.Settings.Supersample.Name", type: Number, default: 2,
+    hint: "GHM.Settings.Supersample.Hint",
+    choices: { 1: "GHM.Settings.Supersample.Off", 1.5: "GHM.Settings.Supersample.Medium", 2: "GHM.Settings.Supersample.Full" }
   });
   game.settings.registerMenu(MODULE_ID, "mapData", {
-    name: "Map data", label: "Map Data", icon: "fa-solid fa-download", type: MapDataWindow, restricted: true,
-    hint: "Download the Pathfinder Wiki's map and add it to the module, or see whether anything is missing."
+    name: "GHM.Settings.MapData.Name", label: "GHM.Settings.MapData.Label", icon: "fa-solid fa-download", type: MapDataWindow, restricted: true,
+    hint: "GHM.Settings.MapData.Hint"
   });
   game.settings.registerMenu(MODULE_ID, "restoreDefaults", {
-    name: "Restore default settings", label: "Restore Default Settings", icon: "fa-solid fa-arrow-rotate-left", type: RestoreDefaults, restricted: true,
-    hint: "Put all settings of this module back to their defaults, also those in its other windows. Your hex maps and the map data stay as they are."
+    name: "GHM.Settings.RestoreDefaults.Name", label: "GHM.Settings.RestoreDefaults.Label", icon: "fa-solid fa-arrow-rotate-left", type: RestoreDefaults, restricted: true,
+    hint: "GHM.Settings.RestoreDefaults.Hint"
   });
   add("dataOffered", { type: String, default: "" });   // the version of the map data the download was offered for
   /* In the terrain style window, which opens from the export window. They only count for finished hex maps. */
@@ -90,13 +90,18 @@ Hooks.once("init", () => {
   add("windowPosition", { scope: "client", type: Object, default: {} });
 });
 
+// This hint names a folder, so it is put together once the texts are loaded
+Hooks.once("i18nInit", () => {
+  game.settings.settings.get(`${MODULE_ID}.sceneFolder`).hint = localize("GHM.Settings.SceneFolder.Hint", { folder: defaultSceneFolder() });
+});
+
 // A button in the Tiles tools that shows or hides the map labels layer (Game Master only)
 Hooks.on("getSceneControlButtons", (controls) => {
   try {
     const layer = controls.tiles ?? controls.notes;
     if (!layer?.tools) return;
     layer.tools.ghmLabels = {
-      name: "ghmLabels", title: "Show or hide map labels", icon: "fa-solid fa-font", button: true,
+      name: "ghmLabels", title: "GHM.Common.ToggleLabels", icon: "fa-solid fa-font", button: true,
       visible: game.user.isGM, order: Object.keys(layer.tools).length, onChange: () => toggleMapLabels()
     };
   } catch (error) {
@@ -207,7 +212,7 @@ Hooks.on("renderSceneDirectory", (app, html) => {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "ghm-open-button";
-  button.innerHTML = '<i class="fa-solid fa-map"></i> Golarion Map';
+  button.innerHTML = `<i class="fa-solid fa-map"></i> ${localizeHtml("GHM.Common.OpenMap")}`;
   button.addEventListener("click", () => openMap());
   const target =
     root.querySelector(".header-actions") ??

@@ -1,6 +1,7 @@
 // The Foundry scene of a hex map.
 
 import { MODULE_ID } from "../constants.js";
+import { localize, notify } from "../text.js";
 
 // Shows or hides every map label of the scene being viewed (a Game Master action)
 export async function toggleMapLabels() {
@@ -8,7 +9,7 @@ export async function toggleMapLabels() {
   const labels = scene?.drawings.filter((d) => d.getFlag(MODULE_ID, "label")) ?? [];
   const tiles = scene?.tiles.filter((t) => t.getFlag(MODULE_ID, "labels")) ?? [];   // from an earlier version
   if (!labels.length && !tiles.length) {
-    ui.notifications.info("Golarion Hex Mapper: this hex map has no map labels.");
+    notify("info", "GHM.Common.NoMapLabels");
     return;
   }
   const hide = !(labels[0] ?? tiles[0]).hidden;
@@ -28,13 +29,13 @@ export async function setSceneBackground(scene, path) {
 
   if (applied() !== path) {
     try {
-      await scene.createEmbeddedDocuments("Level", [{ name: "Map", background: { src: path } }]);
+      await scene.createEmbeddedDocuments("Level", [{ name: localize("GHM.Scene.Level"), background: { src: path } }]);
     } catch (error) {
       console.warn("Golarion Hex Mapper | could not add a level:", error);
     }
   }
   if (applied() !== path) {
-    throw new Error("The hex map was created, but Foundry would not accept the background image. See the console (F12) for details.");
+    throw new Error(localize("GHM.Create.BackgroundFailed"));
   }
 }
 

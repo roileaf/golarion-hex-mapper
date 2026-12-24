@@ -7,18 +7,31 @@ import { setGlobeView, watchPoles } from "./globe.js";
 import { isOnWorld } from "./right-click.js";
 import { mapState } from "./state.js";
 import { CAP_LATITUDE } from "../render/polar.js";
+import { localize, notify } from "../text.js";
+
+// The size of the frame, and everything about it for its tooltip
+function frameSize({ width, height, pxPerMile }) {
+  const [wide, high] = [width, height].map((side) => (side / pxPerMile).toFixed(side / pxPerMile < 10 ? 1 : 0));
+  return localize("GHM.Frame.Size", { width: wide, height: high });
+}
+
+function frameSummary({ hexesWide, hexesHigh, width, height, pxPerMile, flatMiles, centreLat, centreLon, distortion }) {
+  return localize("GHM.Frame.Summary", {
+    hexesWide, hexesHigh, width: (width / pxPerMile).toFixed(0), height: (height / pxPerMile).toFixed(0), hexMiles: flatMiles,
+    latitude: centreLat.toFixed(2), longitude: centreLon.toFixed(2), distortion: distortion.toFixed(2)
+  });
+}
 
 // Shows the scene frame on the map, and fits the view to it
 export function createFrameView(mapEl, modes) {
   // Scene frame: shows the scene area and its hex grid on the map
   const frameInfoEl = mapState.panel.querySelector(".ghm-frame-info");
   const sceneBar = mapState.panel.querySelector(".ghm-scene-bar");
-  const FRAME_HELP = "Drag the red frame, or move it with the arrow keys (Shift: five hexes, Ctrl: half a hex).";
   const showFrameInfo = () => {
-    if (modes.picking) frameInfoEl.textContent = "Click the map where the middle of the frame should be.";
-    else if (mapState.lastFrame) frameInfoEl.textContent = `${mapState.lastFrame.shortSummary} ${FRAME_HELP}`;
-    else frameInfoEl.textContent = "Place the frame to choose the area for your hex map.";
-    frameInfoEl.title = mapState.lastFrame?.summary ?? "";
+    if (modes.picking) frameInfoEl.textContent = localize("GHM.Frame.Picking");
+    else if (mapState.lastFrame) frameInfoEl.textContent = `${frameSize(mapState.lastFrame)} ${localize("GHM.Frame.Help")}`;
+    else frameInfoEl.textContent = localize("GHM.Frame.None");
+    frameInfoEl.title = mapState.lastFrame ? frameSummary(mapState.lastFrame) : "";
   };
   showFrameInfo();
 
@@ -157,7 +170,7 @@ export function createFrameView(mapEl, modes) {
       action();
     } catch (error) {
       console.error("Golarion Hex Mapper | could not place the frame:", error);
-      ui.notifications.warn("Golarion Hex Mapper: could not place the frame. Wait for the map to finish loading and try again.");
+      notify("warn", "GHM.Frame.Failed");
     }
   };
   return { showFrame, fitIfNeeded, isInPolarFrame, showFrameInfo, guard };

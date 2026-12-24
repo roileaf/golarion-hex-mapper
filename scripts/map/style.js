@@ -8,10 +8,12 @@ import { mapState } from "./state.js";
 import { CAPITAL_SIZE } from "../marks/categories.js";
 import { labelPaint, placeIconImage } from "../marks/colours.js";
 import { polarIce } from "../render/polar.js";
+import { localize, localizeHtml } from "../text.js";
 
-const MAP_CREDITS = '<a href="https://map.pathfinderwiki.com" target="_blank">PathfinderWiki map</a>, '
-  + '<a href="https://paizo.com/licenses/communityuse" target="_blank">Paizo CUP</a>, '
-  + '<a href="https://github.com/pf-wikis/mapping#acknowledgments" target="_blank">Acknowledgments</a>';
+const mapCredits = () => [
+  ["https://map.pathfinderwiki.com", "GHM.Map.CreditWiki"], ["https://paizo.com/licenses/communityuse", "GHM.Map.CreditPaizo"],
+  ["https://github.com/pf-wikis/mapping#acknowledgments", "GHM.Map.CreditOthers"]
+].map(([address, key]) => `<a href="${address}" target="_blank">${localizeHtml(key)}</a>`).join(", ");
 
 // How the map window shows the world: "wiki" is a globe when zoomed far out and flat close up, "flat" is never a globe
 // Near a pole the globe stays, however close the view is: a flat map stretches the poles without end
@@ -43,7 +45,7 @@ export function buildBaseStyle({ header, meta, url, assets, spriteUrl, fontsBase
   const layerIds = (meta?.vector_layers ?? []).map((layer) => layer.id);
   const encoding = header.tileType === 6 ? "mlt" : "mvt";   // the two formats of map tiles
   if (!layerIds.length) {
-    layersEl.textContent = "The map file does not say what it contains.";
+    layersEl.textContent = localize("GHM.Errors.EmptyMapFile");
   }
 
   // Styling based on what the file actually contains: land and water shapes
@@ -220,7 +222,7 @@ export function buildBaseStyle({ header, meta, url, assets, spriteUrl, fontsBase
     version: 8,
     state: { timeIndex: { default: timeIndex } },
     sources: {
-      golarion: { type: "vector", url: `pmtiles://${url}`, encoding, sparse: true, attribution: MAP_CREDITS },
+      golarion: { type: "vector", url: `pmtiles://${url}`, encoding, sparse: true, attribution: mapCredits() },
       "ghm-ice": { type: "geojson", data: polarIce() }
     },
     layers: styleLayers

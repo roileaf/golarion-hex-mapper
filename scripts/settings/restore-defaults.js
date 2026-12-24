@@ -2,6 +2,7 @@
 
 import { MODULE_ID } from "../constants.js";
 import { rebuildMap } from "../map/rebuild.js";
+import { localize, localizeHtml, notify } from "../text.js";
 
 // Puts every setting of the module back to its default. What is not a choice stays: which map data was offered.
 async function restoreDefaults() {
@@ -21,19 +22,17 @@ async function restoreDefaults() {
 export class RestoreDefaults extends foundry.applications.api.ApplicationV2 {
   async render() {
     const sure = await foundry.applications.api.DialogV2.confirm({
-      window: { title: "Golarion Hex Mapper: Restore Default Settings", icon: "fa-solid fa-arrow-rotate-left" },
-      content: `<p>Put all settings of Golarion Hex Mapper back to their defaults?</p>
-        <p>This includes your choices in the map window, "Add to the map" and "Terrain Style", and your own Custom colors.
-        Your hex maps and the downloaded map data stay as they are.</p>`,
-      yes: { label: "Restore Defaults", icon: "fa-solid fa-arrow-rotate-left" }, no: { label: "Cancel" }
+      window: { title: "GHM.Restore.Title", icon: "fa-solid fa-arrow-rotate-left" },
+      content: `<p>${localizeHtml("GHM.Restore.Question")}</p><p>${localizeHtml("GHM.Restore.Explanation")}</p>`,
+      yes: { label: localize("GHM.Restore.Confirm"), icon: "fa-solid fa-arrow-rotate-left" }, no: { label: localize("GHM.Common.Cancel") }
     });
     if (!sure) return this;
     try {
       await restoreDefaults();
-      ui.notifications.info("Golarion Hex Mapper: all settings are back to their defaults.");
+      notify("info", "GHM.Restore.Done");
     } catch (error) {
       console.error("Golarion Hex Mapper | could not restore the defaults:", error);
-      ui.notifications.error(`Golarion Hex Mapper: not all settings could be put back: ${error?.message ?? error}`);
+      notify("error", "GHM.Restore.Failed", { error: error?.message ?? error });
     }
     return this;
   }

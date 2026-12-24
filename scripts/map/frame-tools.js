@@ -5,6 +5,7 @@ import { WORLD_CIRCUMFERENCE } from "../geometry.js";
 import { measureFeatures } from "./distances.js";
 import { addRightClickMenu, copyLatLong, isOnWorld } from "./right-click.js";
 import { mapDocument, mapState } from "./state.js";
+import { localize, notify } from "../text.js";
 
 // The boxes for the size of the frame and its hexes
 export function setUpFrameSize({ showFrame, fitIfNeeded, guard }) {
@@ -26,7 +27,7 @@ export function setUpFrameSize({ showFrame, fitIfNeeded, guard }) {
       const reach = Math.hypot(size.hexesWide, size.hexesHigh) * size.hexMiles / 2;
       const tooBig = reach > WORLD_CIRCUMFERENCE / 4;
       if (!(typed > 0) || tooBig) {
-        if (tooBig) ui.notifications.warn("Golarion Hex Mapper: that frame would cover more than half the world. Choose fewer or smaller hexes.");
+        if (tooBig) notify("warn", "GHM.Frame.TooBig");
         input.value = game.settings.get(MODULE_ID, key);
         return;
       }
@@ -44,7 +45,7 @@ export function setUpPickingAndMeasuring(modes, { showFrame, fitIfNeeded, showFr
   const setPick = (on) => {
     modes.picking = on;
     pickButton.setAttribute("aria-pressed", String(on));
-    pickButton.textContent = on ? "Cancel placing" : "Place frame";
+    pickButton.textContent = localize(on ? "GHM.Map.CancelPlacing" : "GHM.Map.PlaceFrame");
     if (on) setMeasuring(false);
     mapState.map.getCanvas().style.cursor = restingCursor();
     showFrameInfo();
@@ -90,8 +91,8 @@ export function setUpPickingAndMeasuring(modes, { showFrame, fitIfNeeded, showFr
     if (modes.measuring && measured.length && isOnWorld(mapState.map, event)) showMeasured([...measured, [event.lngLat.lng, event.lngLat.lat]]);
   });
   addRightClickMenu(mapState.map, mapState.panel, [
-    ["Measure distances", () => guard(() => setMeasuring(!modes.measuring))],
-    ["Copy coordinates", copyLatLong]
+    [localize("GHM.Map.Measure"), () => guard(() => setMeasuring(!modes.measuring))],
+    [localize("GHM.Map.CopyCoordinates"), copyLatLong]
   ]);
   pickButton.addEventListener("click", () => setPick(!modes.picking));
   mapState.map.on("click", (event) => {

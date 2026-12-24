@@ -29,8 +29,8 @@ const DARK_FEATURE_COLOUR = "#3b331d";   // a single feature with a colour of it
 
 // Parts of the ground that can be switched off
 export const GROUND_SWITCHES = [
-  { setting: "showRoads", label: "Roads", colours: [ROAD_COLOUR] },
-  { setting: "showBuildings", label: "Buildings, city walls and bridges", colours: [BUILDING_COLOUR, WALL_COLOUR, BRIDGE_COLOUR] }
+  { setting: "showRoads", label: "GHM.Layers.Roads", colours: [ROAD_COLOUR] },
+  { setting: "showBuildings", label: "GHM.Layers.Buildings", colours: [BUILDING_COLOUR, WALL_COLOUR, BRIDGE_COLOUR] }
 ];
 
 // The filter that leaves out what is switched off, or null when everything is shown

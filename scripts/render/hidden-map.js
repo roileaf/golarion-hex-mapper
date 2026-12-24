@@ -3,6 +3,7 @@
 import { destinationPoint, initialBearing } from "../geometry.js";
 import { maplibregl } from "../map/library.js";
 import { mapDocument } from "../map/state.js";
+import { localize } from "../text.js";
 
 export const NOT_NEEDED = "Cancelled. This drawing is not needed any more.";
 
@@ -20,7 +21,7 @@ export function pointHelperAtPiece(helper, frame, cx, cy, viewSize, aim = null) 
     const a = helper.project(centre);
     const b = helper.project(probe);
     const measured = Math.hypot(b.x - a.x, b.y - a.y) / probeMiles;
-    if (!(measured > 0)) throw new Error("MapLibre could not measure the globe's scale here.");
+    if (!(measured > 0)) throw new Error(localize("GHM.Errors.GlobeScale"));
     const ratio = frame.pxPerMile / measured;
     if (Math.abs(ratio - 1) < 0.0005) break;
     helper.jumpTo({ center: aimPoint, bearing, zoom: helper.getZoom() + Math.log2(ratio) });
@@ -28,7 +29,7 @@ export function pointHelperAtPiece(helper, frame, cx, cy, viewSize, aim = null) 
   if (helper.getProjection?.()?.type === "globe" && helper.getZoom() > 11) console.warn("Golarion Hex Mapper | zoom is high enough that the globe may blend into the flat map, which would reduce accuracy.");
   const placed = helper.project(centre);
   if (!aim && (Math.abs(placed.x - viewSize / 2) > 2 || Math.abs(placed.y - viewSize / 2) > 2)) {
-    throw new Error("MapLibre could not center the globe on this spot. Try switching the hex map projection to Flat.");
+    throw new Error(localize("GHM.Errors.GlobeCenter"));
   }
   return placed;
 }
@@ -60,7 +61,7 @@ export function waitFor(helper, eventName, act = () => {}, milliseconds = 600000
       try { end(resolve, act()); } catch (error) { end(reject, error); }
     };
     const removed = () => end(reject, new Error(NOT_NEEDED));
-    const timer = setTimeout(() => end(reject, new Error(`Timed out waiting for the map (${eventName}).`)), milliseconds);
+    const timer = setTimeout(() => end(reject, new Error(localize("GHM.Errors.TimedOut", { event: eventName }))), milliseconds);
     helper.on(eventName, happened);
     helper.on("remove", removed);
   });

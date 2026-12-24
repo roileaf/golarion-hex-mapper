@@ -10,6 +10,7 @@ import { mapPreview } from "./preview.js";
 import { REGION_COSTS, REGION_TERRAINS, regionCosts } from "./regions.js";
 import { fromSlider, MARK_RANGE, markLook, savedImageQuality, SLIDER_REACH, toSlider } from "../settings/options.js";
 import { TerrainSymbolSettings } from "../settings/terrain-window.js";
+import { localize, localizeCount, localizeHtml } from "../text.js";
 
 // Shows the "what to add" window and waits for an answer. Places can become pins and labels;
 // other names (rivers, areas, regions) can only become labels. "view" holds what the preview needs.
@@ -65,7 +66,7 @@ export function askWhatToExport(items, saved, view = null, before = null) {
       return element;
     };
 
-    add("h2", "Add to the map");
+    add("h2", localize("GHM.Choices.Title"));
     const columns = add("div", undefined, "ghm-modal-columns");
     const choices = document.createElement("div");
     const side = document.createElement("div");
@@ -81,17 +82,17 @@ export function askWhatToExport(items, saved, view = null, before = null) {
       canvas.width = view.picture.width;
       canvas.height = view.picture.height;
       canvas.setAttribute("role", "img");
-      canvas.setAttribute("aria-label", "Preview of the map");
+      canvas.setAttribute("aria-label", localize("GHM.Choices.Preview"));
       const busy = document.createElement("span");
       busy.className = "ghm-modal-busy";
       const showBusy = (text, part) => {
         if (view.failed) return;
-        const step = `${text ?? (view.ready() ? "Updating the preview..." : "Drawing the details...")}${part ? ` ${Math.round(part * 100)}%` : ""}`;
-        busy.textContent = view.ready() ? step : `Quick preview. ${step}`;
+        const step = `${text ?? localize(view.ready() ? "GHM.Choices.Updating" : "GHM.Choices.Details")}${part ? ` ${Math.round(part * 100)}%` : ""}`;
+        busy.textContent = view.ready() ? step : localize("GHM.Choices.Quick", { step });
       };
       showBusy();
       if (view.job) {
-        view.job.tell = (text, part) => showBusy(text === "Drawing the map..." ? "Drawing the details..." : text, part);
+        view.job.tell = (text, part) => showBusy(text === localize("GHM.Progress.DrawingMap") ? localize("GHM.Choices.Details") : text, part);
         view.job.done.then(() => {
           if (view.closed) return;
           showBusy();
@@ -100,18 +101,18 @@ export function askWhatToExport(items, saved, view = null, before = null) {
           if (view.closed) return;
           console.error("Golarion Hex Mapper | could not draw the map:", error);
           view.failed = true;
-          busy.textContent = `The map could not be drawn: ${error?.message ?? error}`;
+          busy.textContent = localize("GHM.Choices.DrawFailed", { error: error?.message ?? error });
           busy.hidden = false;
         });
       }
       preview = mapPreview(canvas, view, busy);
       const tools = document.createElement("div");
       tools.className = "ghm-modal-zoom";
-      for (const [icon, text, act] of [["plus", "Zoom in", () => preview.zoom(1.6)], ["minus", "Zoom out", () => preview.zoom(1 / 1.6)], ["expand", "Show the whole map", () => preview.whole()]]) {
+      for (const [icon, key, act] of [["plus", "GHM.Choices.ZoomIn", () => preview.zoom(1.6)], ["minus", "GHM.Choices.ZoomOut", () => preview.zoom(1 / 1.6)], ["expand", "GHM.Choices.ShowWhole", () => preview.whole()]]) {
         const button = document.createElement("button");
         button.type = "button";
-        button.title = text;
-        button.setAttribute("aria-label", text);
+        button.title = localize(key);
+        button.setAttribute("aria-label", button.title);
         button.innerHTML = `<i class="fa-solid fa-${icon}"></i>`;
         button.addEventListener("click", act);
         tools.append(button);
@@ -124,45 +125,45 @@ export function askWhatToExport(items, saved, view = null, before = null) {
     if (view) {
       const { width, height, hexPx } = view.frame;
       const pixels = document.createElement("input");
-      Object.assign(pixels, { type: "number", min: 20, max: 1000, step: 1, value: hexPx, title: "How many pixels of the image one hex takes up, from flat side to flat side. More pixels give a sharper but bigger image." });
+      Object.assign(pixels, { type: "number", min: 20, max: 1000, step: 1, value: hexPx, title: localize("GHM.Choices.PixelsPerHexHint") });
       pixels.addEventListener("change", () => {
         const wanted = Math.min(1000, Math.max(20, Math.round(Number(pixels.value))));   // Foundry's grid cannot be smaller than 20
         if (!(Number(pixels.value) > 0) || wanted === hexPx) pixels.value = hexPx;
         else finish("resize", wanted);
       });
       const slider = document.createElement("input");
-      Object.assign(slider, { type: "range", min: 0.5, max: 1, step: 0.05, value: quality, title: "Lower makes smaller files, higher makes much larger ones. 90% is a good balance." });
+      Object.assign(slider, { type: "range", min: 0.5, max: 1, step: 0.05, value: quality, title: localize("GHM.Choices.ImageQualityHint") });
       const shown = document.createElement("output");
       const showQuality = () => { shown.textContent = `${Math.round(quality * 100)}%`; slider.setAttribute("aria-valuetext", shown.textContent); };
       slider.addEventListener("input", () => { quality = Number(slider.value); showQuality(); showSize(); saveSoon(); });
       showQuality();
       const row = add("div", undefined, "ghm-modal-image");
-      for (const [id, text, ...controls] of [["hexPixels", "Pixels per hex", pixels], ["imageQuality", "Image quality", slider, shown]]) {
+      for (const [id, key, ...controls] of [["hexPixels", "GHM.Choices.PixelsPerHex", pixels], ["imageQuality", "GHM.Choices.ImageQuality", slider, shown]]) {
         const label = document.createElement("label");
-        label.textContent = text;
+        label.textContent = localize(key);
         label.htmlFor = controls[0].id = `ghm-look-${id}`;
         row.append(label, ...controls);
       }
       const info = add("p", undefined, "ghm-image-info");
       const tooBig = !view.job;
-      const size = `Image: ${width.toLocaleString("en-US")} x ${height.toLocaleString("en-US")} pixels`;
+      const image = localize("GHM.Choices.ImageSize", { width: width.toLocaleString("en-US"), height: height.toLocaleString("en-US") });
       info.classList.toggle("ghm-too-big", tooBig);
       let latest = 0, waiting = 0;
       showSize = () => {
         const mine = ++latest;
         clearTimeout(waiting);
         if (tooBig) {
-          info.textContent = `${size}. That is too big: at most ${MAX_IMAGE_SIDE.toLocaleString("en-US")} on each side. Choose fewer pixels per hex, or a frame with fewer hexes.`;
+          info.textContent = localize("GHM.Choices.ImageTooBig", { image, most: MAX_IMAGE_SIDE.toLocaleString("en-US") });
           return;
         }
-        const large = width * height > 100e6 ? " This is a very large image and may be too much for your computer." : "";
-        info.textContent = `${size}, file ${estimatedMegabytes(view.frame, { ...options, quality })}.${large}`;
+        const large = width * height > 100e6 ? ` ${localize("GHM.Choices.ImageLarge")}` : "";
+        info.textContent = localize("GHM.Choices.ImageFile", { image, size: estimatedMegabytes(view.frame, { ...options, quality }) }) + large;
         if (!view.ready()) return;
         const unwanted = () => mine !== latest || view.closed;
         waiting = setTimeout(async () => {
           try {
             const megabytes = await view.megabytes({ ...options }, quality, unwanted);
-            if (megabytes !== null && !unwanted()) info.textContent = `${size}, file about ${niceMegabytes(megabytes)} MB.${large}`;
+            if (megabytes !== null && !unwanted()) info.textContent = localize("GHM.Choices.ImageFile", { image, size: localize("GHM.Choices.SizeAbout", { size: niceMegabytes(megabytes) }) }) + large;
           } catch (error) {
             if (!unwanted()) console.warn("Golarion Hex Mapper | could not work out the file size:", error);
           }
@@ -172,15 +173,19 @@ export function askWhatToExport(items, saved, view = null, before = null) {
       showSaved = (blob) => {
         latest++;
         clearTimeout(waiting);
-        info.textContent = `${size}, file ${niceMegabytes(blob.size / 1048576)} MB.`;
+        info.textContent = localize("GHM.Choices.ImageFile", { image, size: localize("GHM.Choices.SizeExact", { size: niceMegabytes(blob.size / 1048576) }) });
       };
     }
     const saveSoon = () => view?.saveAhead({ pins, labels, symbols: options.symbols, grain: options.grain, quality, look, options }, showSaved);
     const summary = add("p");
     let turnedOff = new Set();   // the names the last preview turned off
-    const updateSummary = () => { summary.textContent = `${items.length === 1 ? "1 place or label was" : `${items.length} places and labels were`} found in this frame. Selected: ${pins.size} ${pins.size === 1 ? "pin" : "pins"} and ${labels.size - turnedOff.size} ${labels.size - turnedOff.size === 1 ? "label" : "labels"}.`; };
+    const updateSummary = () => {
+      summary.textContent = localizeCount("GHM.Choices.Found", items.length, {
+        pins: localizeCount("GHM.Pins", pins.size), labels: localizeCount("GHM.Labels", labels.size - turnedOff.size)
+      });
+    };
     updateSummary();
-    if (view) side.querySelector(".ghm-modal-zoom").prepend(add("p", "This is how the map will look. Scroll to zoom in and drag to move around.", "ghm-modal-note"));
+    if (view) side.querySelector(".ghm-modal-zoom").prepend(add("p", localize("GHM.Choices.PreviewNote"), "ghm-modal-note"));
 
     // Draws the preview again after a change; only the last of several quick changes is shown
     let turn = 0;
@@ -215,8 +220,9 @@ export function askWhatToExport(items, saved, view = null, before = null) {
       element.textContent = text;
       return element;
     };
-    add("div", undefined, "ghm-modal-group ghm-modal-head").append(cell("Places and labels"), cell("Pin"), cell("Label"));
+    add("div", undefined, "ghm-modal-group ghm-modal-head").append(cell(localize("GHM.Choices.PlacesAndLabels")), cell(localize("GHM.Choices.Pin")), cell(localize("GHM.Choices.Label")));
     const categoryRows = [...PLACE_CATEGORIES.map((c) => ({ ...c, pin: true })), ...LABEL_CATEGORIES.map((c) => ({ ...c, pin: false }))];
+    const tags = new Map(categoryRows.map(({ id, tag }) => [id, tag]));
     // Only a tick or untick of a whole group is remembered for next time, not choices of single places
     const chosenPinCats = {};
     const chosenLabelCats = {};
@@ -234,7 +240,7 @@ export function askWhatToExport(items, saved, view = null, before = null) {
             if (box) box.checked = on;
           }
           updateSummary();
-        }, members.length === 0, `Pins: ${category.label}`)
+        }, members.length === 0, localize("GHM.Choices.PinsOf", { name: localize(category.label) }))
         : null;
       const labelInput = checkbox(members.length > 0 && members.every((i) => labels.has(i.id)), (on) => {
         chosenLabelCats[category.id] = on;
@@ -248,8 +254,8 @@ export function askWhatToExport(items, saved, view = null, before = null) {
           if (box) box.checked = on;
         }
         updateSummary();
-      }, members.length === 0, `Labels: ${category.label}`);
-      row.append(cell(`${category.label} (${members.length})`), pinInput ?? spacer(), labelInput);
+      }, members.length === 0, localize("GHM.Choices.LabelsOf", { name: localize(category.label) }));
+      row.append(cell(`${localize(category.label)} (${members.length})`), pinInput ?? spacer(), labelInput);
       if (!members.length) row.classList.add("ghm-modal-none");
       column.appendChild(row);
     }
@@ -257,16 +263,16 @@ export function askWhatToExport(items, saved, view = null, before = null) {
     // Individual choices, folded away until wanted
     const single = add("details", undefined, "ghm-modal-single");
     column = single;
-    add("summary", "Choose single places and labels");
+    add("summary", localize("GHM.Choices.Single"));
     const search = document.createElement("input");
     search.type = "search";
-    search.placeholder = "Find a place or label in this list...";
+    search.placeholder = localize("GHM.Choices.SingleSearch");
     search.className = "ghm-modal-search";
     single.appendChild(search);
     const list = add("div", undefined, "ghm-modal-list");
     const listHead = document.createElement("div");
     listHead.className = "ghm-modal-group ghm-modal-head ghm-modal-list-head";
-    listHead.append(cell("Name"), cell("Pin"), cell("Label"));
+    listHead.append(cell(localize("GHM.Choices.Name")), cell(localize("GHM.Choices.Pin")), cell(localize("GHM.Choices.Label")));
     list.appendChild(listHead);
     const rows = [];
     // Places inside a settlement are listed under it, hidden until its button is clicked
@@ -293,7 +299,7 @@ export function askWhatToExport(items, saved, view = null, before = null) {
           if (on) pins.add(item.id);
           else pins.delete(item.id);
           updateSummary();
-        }, false, `Pin: ${item.name}`);
+        }, false, localize("GHM.Choices.PinOf", { name: item.name }));
         pinBoxes.set(item.id, pinInput);
       }
       const labelInput = checkbox(labels.has(item.id), (on) => {
@@ -301,11 +307,11 @@ export function askWhatToExport(items, saved, view = null, before = null) {
         else labels.delete(item.id);
         always(item, on);   // a name chosen by itself is always shown
         updateSummary();
-      }, false, `Label: ${item.name}`);
+      }, false, localize("GHM.Choices.LabelOf", { name: item.name }));
       labelBoxes.set(item.id, labelInput);
       const tag = document.createElement("span");
       tag.className = "ghm-modal-tag";
-      tag.textContent = item.category;
+      tag.textContent = localize(tags.get(item.category));
       const name = cell(item.name);
       name.className = "ghm-modal-name";
       const children = item.kind === "place" ? childrenOf.get(item.id) : null;
@@ -313,7 +319,7 @@ export function askWhatToExport(items, saved, view = null, before = null) {
         const toggle = document.createElement("button");
         toggle.type = "button";
         toggle.className = "ghm-modal-toggle";
-        const caption = () => { toggle.textContent = `${open.has(item.id) ? "\u25be Hide" : "\u25b8 Show"} ${children.length} inside`; };
+        const caption = () => { toggle.textContent = localize(open.has(item.id) ? "GHM.Choices.HideInside" : "GHM.Choices.ShowInside", { count: children.length }); };
         caption();
         toggle.addEventListener("click", (event) => {
           event.preventDefault();
@@ -347,11 +353,11 @@ export function askWhatToExport(items, saved, view = null, before = null) {
     };
 
     column = choices;
-    const option = (id, text, disabled = false) => {
+    const option = (id, key, disabled = false) => {
       const row = add("label", undefined, "ghm-modal-row");
       row.dataset.option = id;
       const input = checkbox(options[id] && !disabled, (on) => { options[id] = on; showWhoSees(); }, disabled);
-      row.append(input, ` ${text}`);
+      row.append(input, ` ${localize(key)}`);
       return input;
     };
     // Everyone sees what is part of the picture, so then there is nothing to choose
@@ -362,17 +368,17 @@ export function askWhatToExport(items, saved, view = null, before = null) {
         input.checked = options[embed] || options[id];
       }
     };
-    add("h3", "Pins and labels");
-    const field = (id, text, control, shown) => {
+    add("h3", localize("GHM.Common.PinsAndLabels"));
+    const field = (id, key, control, shown) => {
       const row = add("div", undefined, "ghm-modal-field");
       row.dataset.field = id;
       const label = document.createElement("label");
-      label.textContent = text;
+      label.textContent = localize(key);
       label.htmlFor = control.id = `ghm-look-${id}`;
       row.append(label, control);
       if (shown) row.append(shown);
     };
-    const sizeField = (id, text) => {
+    const sizeField = (id, key) => {
       const input = document.createElement("input");
       input.type = "range";
       // 100% is in the middle, as in the terrain style window
@@ -389,10 +395,10 @@ export function askWhatToExport(items, saved, view = null, before = null) {
         showPreview();
       });
       show();
-      field(id, text, input, output);
+      field(id, key, input, output);
     };
-    sizeField("exportIconScale", "Size of icons");
-    sizeField("exportTextScale", "Size of labels");
+    sizeField("exportIconScale", "GHM.Choices.IconSize");
+    sizeField("exportTextScale", "GHM.Choices.LabelSize");
     const fonts = foundry.applications.settings?.menus?.FontConfig?.getAvailableFonts?.() ?? [];
     const fontList = document.createElement("select");
     for (const name of [...new Set([look.labelFont, ...fonts])].sort((a, b) => a.localeCompare(b))) {
@@ -401,13 +407,13 @@ export function askWhatToExport(items, saved, view = null, before = null) {
       fontList.add(choice);
     }
     fontList.addEventListener("change", () => { look.labelFont = fontList.value; showPreview(); });
-    field("labelFont", "Label font", fontList);
+    field("labelFont", "GHM.Choices.LabelFont", fontList);
     const adjustRow = add("label", undefined, "ghm-modal-row");
     adjustRow.dataset.option = "adjustLabels";
-    adjustRow.append(checkbox(!!look.adjustLabels, (on) => { look.adjustLabels = on; }), " Adjust label positions to avoid overlap");
+    adjustRow.append(checkbox(!!look.adjustLabels, (on) => { look.adjustLabels = on; }), ` ${localize("GHM.Choices.AdjustLabels")}`);
     // The names that were turned off, to turn them on again
     const offNote = add("p", undefined, "ghm-modal-note");
-    offNote.textContent = "These labels are turned off because they would cover another one. Check a label to show it anyway.";
+    offNote.textContent = localize("GHM.Choices.TurnedOff");
     const offList = add("div", undefined, "ghm-modal-off");
     offNote.hidden = offList.hidden = true;
     const offBoxes = new Map();
@@ -420,7 +426,7 @@ export function askWhatToExport(items, saved, view = null, before = null) {
         const listed = labels.has(item.id) && (turnedOff.has(item.id) || (offBoxes.has(item.id) && showAnyway.has(labelKey(item))));
         if (listed && !offBoxes.has(item.id)) {
           const row = document.createElement("label");
-          const input = checkbox(false, (on) => always(item, on), false, `Show anyway: ${item.name}`);
+          const input = checkbox(false, (on) => always(item, on), false, localize("GHM.Choices.ShowAnyway", { name: item.name }));
           row.append(input, ` ${item.name}`);
           offList.append(row);
           offBoxes.set(item.id, input);
@@ -433,51 +439,51 @@ export function askWhatToExport(items, saved, view = null, before = null) {
       offNote.hidden = offList.hidden = !offBoxes.size;
       updateSummary();
     };
-    add("h3", "In the map");
+    add("h3", localize("GHM.Choices.InTheMap"));
     if (view) {
       const style = add("button", undefined, "ghm-modal-style");
       style.type = "button";
-      style.innerHTML = '<i class="fa-solid fa-mountain"></i> Adjust Terrain Style';
+      style.innerHTML = `<i class="fa-solid fa-mountain"></i> ${localizeHtml("GHM.Choices.TerrainStyle")}`;
       style.addEventListener("click", openStyle);
     }
-    option("symbols", "Terrain symbols (trees, mountains, hills, reeds and dunes)");
+    option("symbols", "GHM.Choices.TerrainSymbols");
     const grains = document.createElement("select");
-    for (const [id, text] of Object.entries(GRAINS)) grains.add(new Option(text, id, false, id === options.grain));
+    for (const [id, text] of Object.entries(GRAINS)) grains.add(new Option(localize(text), id, false, id === options.grain));
     grains.addEventListener("change", () => { options.grain = grains.value; showPreview(); });
-    field("grain", "Paper grain", grains);
-    add("h3", "Map extras");
+    field("grain", "GHM.Choices.Grain", grains);
+    add("h3", localize("GHM.Choices.Extras"));
     const north = view?.contents.north ?? true;
-    option("legend", "Legend");
-    option("compass", north ? "Compass rose" : "Compass rose (not here: north points different ways across this map)", !north);
-    option("scale", "Scale");
+    option("legend", "GHM.Common.Legend");
+    option("compass", north ? "GHM.Choices.Compass" : "GHM.Choices.CompassNotHere", !north);
+    option("scale", "GHM.Choices.Scale");
     // Regions are not in the picture, so the preview does not change with them
-    add("h3", "Movement");
+    add("h3", localize("GHM.Choices.Movement"));
     const terrainShown = view?.hasTerrain ?? true;
-    const regionBox = option("regions", terrainShown ? "Terrain regions with movement costs" : "Terrain regions with movement costs (not here: the map shows no terrain)", !terrainShown);
+    const regionBox = option("regions", terrainShown ? "GHM.Choices.Regions" : "GHM.Choices.RegionsNotHere", !terrainShown);
     const costRows = add("div", undefined, "ghm-modal-costs");
     column = costRows;
     for (const { id, label } of REGION_TERRAINS) {
       if (view && !view.contents.present.has(id) && !(id === "water" && view.contents.present.has("deep"))) continue;
       const costs = document.createElement("select");
-      for (const [cost, text] of Object.entries(REGION_COSTS)) costs.add(new Option(text, cost, false, Number(cost) === options.regionCosts[id]));
+      for (const [cost, text] of Object.entries(REGION_COSTS)) costs.add(new Option(localize(text), cost, false, Number(cost) === options.regionCosts[id]));
       costs.addEventListener("change", () => { options.regionCosts[id] = Number(costs.value); });
       field(`cost-${id}`, label, costs);
     }
-    add("p", "Each hex counts as the terrain that covers most of it, but a hex with a city, town or village is never water. You can change the regions and their costs later with Foundry's Region Controls.", "ghm-modal-note");
+    add("p", localize("GHM.Choices.RegionsNote"), "ghm-modal-note");
     column = choices;
     const showCosts = () => { costRows.hidden = !regionBox.checked; };
     regionBox.addEventListener("change", showCosts);
     showCosts();
-    add("h3", "Let players see right away");
-    seen.push({ id: "playersSee", embed: "embedPins", input: option("playersSee", "The pins") },
-      { id: "playersSeeLabels", embed: "embedLabels", input: option("playersSeeLabels", "The labels") });
+    add("h3", localize("GHM.Choices.PlayersSee"));
+    seen.push({ id: "playersSee", embed: "embedPins", input: option("playersSee", "GHM.Choices.PlayersSeePins") },
+      { id: "playersSeeLabels", embed: "embedLabels", input: option("playersSeeLabels", "GHM.Choices.PlayersSeeLabels") });
     showWhoSees();
-    add("p", "What you leave off is only visible to you until you share it.", "ghm-modal-note");
-    add("h3", "Embed in the map");
-    option("embedPins", "Embed pins");
-    option("embedLabels", "Embed labels");
-    option("embedExtras", "Embed map extras (legend, compass rose and scale)");
-    add("p", "Embedded items are part of the picture: everyone sees them, and they cannot be clicked, moved or hidden. Embedded pins have no journal pages.", "ghm-modal-note");
+    add("p", localize("GHM.Choices.PlayersSeeNote"), "ghm-modal-note");
+    add("h3", localize("GHM.Choices.Embed"));
+    option("embedPins", "GHM.Choices.EmbedPins");
+    option("embedLabels", "GHM.Choices.EmbedLabels");
+    option("embedExtras", "GHM.Choices.EmbedExtras");
+    add("p", localize("GHM.Choices.EmbedNote"), "ghm-modal-note");
 
     column = panelBox;
     const buttons = add("div", undefined, "ghm-modal-buttons");
@@ -486,7 +492,7 @@ export function askWhatToExport(items, saved, view = null, before = null) {
     working.hidden = true;
     const bar = document.createElement("progress");
     Object.assign(bar, { className: "ghm-progress-bar", max: 1, value: 0 });
-    bar.setAttribute("aria-label", "Progress");
+    bar.setAttribute("aria-label", localize("GHM.Choices.Progress"));
     const doing = document.createElement("div");
     doing.setAttribute("role", "status");
     working.append(doing, bar);
@@ -507,7 +513,7 @@ export function askWhatToExport(items, saved, view = null, before = null) {
       for (const button of buttons.querySelectorAll("button")) button.disabled = true;
       const answer = { action, window: { progress, close: () => overlay.remove() } };
       if (action === "cancel" || !view) overlay.remove();
-      if (action === "resize") progress("Loading the preview...");
+      if (action === "resize") progress(localize("GHM.Progress.LoadingPreview"));
       if (action === "cancel") {
         resolve(answer);
         return;
@@ -524,10 +530,10 @@ export function askWhatToExport(items, saved, view = null, before = null) {
       });
     };
     if (view) view.cancel = () => finish("cancel");   // for when the map window is closed
-    for (const [action, text] of [["create", "Create Hex Map"], ["cancel", "Cancel"]]) {
+    for (const [action, key] of [["create", "GHM.Common.CreateHexMap"], ["cancel", "GHM.Common.Cancel"]]) {
       const button = document.createElement("button");
       button.type = "button";
-      button.textContent = text;
+      button.textContent = localize(key);
       button.disabled = action === "create" && !!view && !view.job;
       button.addEventListener("click", () => finish(action));
       buttons.appendChild(button);

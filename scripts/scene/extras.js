@@ -11,6 +11,7 @@ import { WATER_CODE } from "../render/terrain.js";
 import { canvasToBlob, uploadFile } from "./files.js";
 import { mapOffset } from "./scene.js";
 import { markLook, sceneFolder } from "../settings/options.js";
+import { localize, localizeCount } from "../text.js";
 
 // Everything the legend may show that is in this frame. "picture" is a small copy of the drawn map.
 export function sceneContents(frame, terrain, picture) {
@@ -84,7 +85,7 @@ function drawCompass(size) {
   ctx.lineWidth = 7;
   shape(star);
   ctx.stroke();
-  ctx.strokeText("N", 0, -55);
+  ctx.strokeText(localize("GHM.Scene.North"), 0, -55);
   ctx.strokeStyle = ART.ink;
   ctx.lineWidth = 1.2;
   const point = (turn, reach, side, left, right) => {
@@ -101,19 +102,20 @@ function drawCompass(size) {
   for (const turn of [45, 135, 225, 315]) point(turn, 38, 7, ART.tints.hills, mixColours(ART.tints.hills, ART.ink, 0.25));
   for (const turn of [0, 90, 180, 270]) point(turn, 52, 9, "#ffffff", ART.ink);
   ctx.fillStyle = ART.ink;
-  ctx.fillText("N", 0, -55);
+  ctx.fillText(localize("GHM.Scene.North"), 0, -55);
   return canvas;
 }
 
 // The rows of a scene's legend: only what is in that scene
 function legendRows(present, iconPaths, symbols) {
   const { tints, land, water } = ART;
-  const rows = [["land", "Land", land], ["forest", "Forest", tints.forest], ["hills", "Hills", tints.hills], ["mountains", "Mountains", tints.mountains],
-    ["desert", "Desert", tints.desert], ["swamp", "Swamp", tints.swamp], ["ice", "Ice", tints.ice], ["water", "Water", water], ["deep", "Deep water", tints.deep],
-    ["building", "Building", tints.building]]
+  const rows = [["land", "GHM.Terrain.Land", land], ["forest", "GHM.Terrain.Forest", tints.forest], ["hills", "GHM.Terrain.Hills", tints.hills],
+    ["mountains", "GHM.Terrain.Mountains", tints.mountains], ["desert", "GHM.Terrain.Desert", tints.desert], ["swamp", "GHM.Terrain.Swamp", tints.swamp],
+    ["ice", "GHM.Terrain.Ice", tints.ice], ["water", "GHM.Terrain.Water", water], ["deep", "GHM.Terrain.Deep", tints.deep], ["building", "GHM.Legend.Building", tints.building]]
     .map(([id, label, colour]) => ({ id, label, colour, type: "swatch", symbols: symbols && SCATTER_KINDS.some((kind) => kind.terrain === id) }));
-  rows.push(...[["road", "Road"], ["wall", "City wall"], ["bridge", "Bridge"], ["region", "Region border", []], ["subregion", "Subregion border", [0.32, 0.16]],
-    ["nation", "Nation border", []], ["province", "Province border", [0.3, 0.3]], ["district", "District border", [0.12, 0.24]]]
+  rows.push(...[["road", "GHM.Legend.Road"], ["wall", "GHM.Legend.Wall"], ["bridge", "GHM.Legend.Bridge"], ["region", "GHM.Legend.RegionBorder", []],
+    ["subregion", "GHM.Legend.SubregionBorder", [0.32, 0.16]], ["nation", "GHM.Legend.NationBorder", []], ["province", "GHM.Legend.ProvinceBorder", [0.3, 0.3]],
+    ["district", "GHM.Legend.DistrictBorder", [0.12, 0.24]]]
     .map(([id, label, dash]) => ({ id, label, colour: tints[id], type: "line", dash: dash ?? [] })));
   const kinds = new Map();
   for (const path of iconPaths) {
@@ -122,7 +124,8 @@ function legendRows(present, iconPaths, symbols) {
     if (!kinds.has(id)) kinds.set(id, path);
   }
   return [...rows.filter((row) => present.has(row.id)),
-    ...PLACE_KINDS.filter(([id]) => kinds.has(id)).map(([id, label]) => ({ id, label, type: "icon", path: kinds.get(id) }))];
+    ...PLACE_KINDS.filter(([id]) => kinds.has(id)).map(([id, label]) => ({ id, label, type: "icon", path: kinds.get(id) }))]
+    .map((row) => ({ ...row, label: localize(row.label) }));
 }
 
 // The largest round number of miles that fits in this many pixels
@@ -134,7 +137,7 @@ function roundMiles(frame, pixels) {
 
 // What one hex stands for, such as "1 hex = 12 miles"
 function hexScale({ hexMiles }) {
-  return `1 hex = ${+hexMiles.toFixed(2)} ${hexMiles === 1 ? "mile" : "miles"}`;
+  return localize("GHM.Scene.HexScale", { distance: localizeCount("GHM.Miles", +hexMiles.toFixed(2)) });
 }
 
 // Draws the legend as a boxed panel, with the scale under it. Without rows it is a box with only the scale.
@@ -176,7 +179,7 @@ function drawLegend(frame, rows, { scale, bar, family, pictures, patterns }) {
     ctx.fillStyle = ART.ink;
     ctx.font = font(unit, true);
     ctx.textAlign = "center";
-    ctx.fillText("Legend", canvas.width / 2, unit * 1.2);
+    ctx.fillText(localize("GHM.Common.Legend"), canvas.width / 2, unit * 1.2);
   }
   ctx.textAlign = "left";
   rows.forEach((row, index) => {
@@ -226,7 +229,7 @@ function drawLegend(frame, rows, { scale, bar, family, pictures, patterns }) {
     ctx.fillStyle = ART.ink;
     ctx.font = font(unit * 0.75);
     ctx.textAlign = "center";
-    ctx.fillText(`${miles} ${miles === 1 ? "mile" : "miles"}`, canvas.width / 2, y - unit * 0.72);
+    ctx.fillText(localizeCount("GHM.Miles", miles), canvas.width / 2, y - unit * 0.72);
   } else if (scale) {
     ctx.fillStyle = ART.ink;
     ctx.font = font(unit * 0.8);
@@ -273,11 +276,11 @@ export async function prepareExtras(frame, contents, iconPaths) {
     const rows = legend ? legendRows(contents.present, paths, symbols) : [];
     if (rows.length || scale) {
       const canvas = drawLegend(frame, rows, { scale, bar: embedExtras, family, pictures, patterns });
-      extras.push({ id: rows.length ? "legend" : "scale", name: rows.length ? "Map legend" : "Scale", ...place(canvas, ["bottom-left", "bottom-right", "top-left", "top-right"]) });
+      extras.push({ id: rows.length ? "legend" : "scale", name: localize(rows.length ? "GHM.Scene.Legend" : "GHM.Scene.Scale"), ...place(canvas, ["bottom-left", "bottom-right", "top-left", "top-right"]) });
     }
     if (compass && contents.north) {
       const canvas = drawCompass(Math.max(90, Math.min(700, Math.min(frame.width, frame.height) * 0.16)));
-      extras.push({ id: "compass", name: "Compass rose", ...place(canvas, ["top-right", "top-left", "bottom-right", "bottom-left"]) });
+      extras.push({ id: "compass", name: localize("GHM.Scene.Compass"), ...place(canvas, ["top-right", "top-left", "bottom-right", "bottom-left"]) });
     }
     return extras;
   };

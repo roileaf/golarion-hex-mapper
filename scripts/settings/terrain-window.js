@@ -5,6 +5,7 @@ import { seededRandom } from "../look/noise.js";
 import { ART, shoreColours, withAlpha } from "../look/palette.js";
 import { SCATTER_KINDS, snowCover } from "../look/symbols.js";
 import { BLEND_NAMES, BLENDS, DENSITY_RANGE, mountainDensity, NARROW_NAMES, narrowRanges, SHORE_RANGE, shoreCount, SLIDER_REACH, sliderValue, SYMBOL_NAMES, SYMBOL_RANGE, symbolOn, symbolSize, terrainBlend, toSlider, woodEdges } from "./options.js";
+import { localize, localizeHtml } from "../text.js";
 
 // A narrow strip of mountains, filled as chosen
 function drawNarrowExample(canvas, choice, shown, look) {
@@ -111,7 +112,7 @@ export class TerrainSymbolSettings extends foundry.applications.api.ApplicationV
   static DEFAULT_OPTIONS = {
     id: "golarion-hex-mapper-symbols",
     tag: "form",
-    window: { title: "Golarion Hex Mapper: Terrain Style", icon: "fa-solid fa-mountain", contentClasses: ["standard-form"] },
+    window: { title: "GHM.TerrainStyle.Title", icon: "fa-solid fa-mountain", contentClasses: ["standard-form"] },
     position: { width: 560 },
     form: { handler: TerrainSymbolSettings.#save, closeOnSubmit: true },
     actions: { reset: TerrainSymbolSettings.#reset }
@@ -119,15 +120,15 @@ export class TerrainSymbolSettings extends foundry.applications.api.ApplicationV
 
   async _renderHTML() {
     const sliders = Object.entries(SYMBOL_NAMES).map(([terrain, name]) => [terrain, name, SYMBOL_RANGE, symbolSize(terrain)]);
-    sliders.splice(1, 0, ["density", "Mountain density", DENSITY_RANGE, mountainDensity()]);
-    sliders.push(["shoreCount", "Number of shore lines", SHORE_RANGE, shoreCount()]);
+    sliders.splice(1, 0, ["density", "GHM.TerrainStyle.Density", DENSITY_RANGE, mountainDensity()]);
+    sliders.push(["shoreCount", "GHM.TerrainStyle.ShoreCount", SHORE_RANGE, shoreCount()]);
     const rows = sliders.map(([terrain, name, limits, size]) => {
       const percent = terrain !== "shoreCount";
       const range = percent ? { min: -SLIDER_REACH, max: SLIDER_REACH, step: 0.5 } : limits;
       const value = percent ? toSlider(limits, size) : size;
       const row = document.createElement("div");
       row.className = "form-group";
-      row.innerHTML = `<label for="ghm-size-${terrain}">${name}</label>
+      row.innerHTML = `<label for="ghm-size-${terrain}">${localizeHtml(name)}</label>
         <div class="form-fields ghm-example-row">
           <canvas class="ghm-symbol-example" width="280" height="112" data-terrain="${terrain}"></canvas>
           <input type="range" id="ghm-size-${terrain}" name="${terrain}" min="${range.min}" max="${range.max}" step="${range.step}">
@@ -139,7 +140,7 @@ export class TerrainSymbolSettings extends foundry.applications.api.ApplicationV
         box.type = "checkbox";
         box.name = `show-${terrain}`;
         box.checked = symbolOn(terrain);
-        box.ariaLabel = box.title = `Draw symbols: ${name}`;
+        box.ariaLabel = box.title = localize("GHM.TerrainStyle.DrawSymbols", { name: localize(name) });
         row.querySelector(".form-fields").prepend(box);
       }
       return row;
@@ -147,46 +148,46 @@ export class TerrainSymbolSettings extends foundry.applications.api.ApplicationV
     const switches = (title, boxes) => {
       const row = document.createElement("div");
       row.className = "form-group";
-      row.innerHTML = `<label>${title}</label><div class="form-fields ghm-switches">${boxes.map(([name, text]) => `<label class="checkbox"><input type="checkbox" name="${name}"> ${text}</label>`).join("")}</div>`;
+      row.innerHTML = `<label>${localizeHtml(title)}</label><div class="form-fields ghm-switches">${boxes.map(([name, text]) => `<label class="checkbox"><input type="checkbox" name="${name}"> ${localizeHtml(text)}</label>`).join("")}</div>`;
       for (const [name] of boxes) row.querySelector(`[name="${name}"]`).checked = game.settings.get(MODULE_ID, SYMBOL_SWITCHES[name]);
       return row;
     };
-    rows.splice(rows.length - 1, 0, switches("Coast and rivers", [["shadow", "Coast shadow"], ["rivers", "River shadow"], ["shore", "Shore lines"]]));
-    rows.splice(2, 0, switches("Mountain style", [["round", "Rounded tops"], ["snow", "Snow"], ["hatch", "Hatched shading"]]));
+    rows.splice(rows.length - 1, 0, switches("GHM.TerrainStyle.Coast", [["shadow", "GHM.TerrainStyle.CoastShadow"], ["rivers", "GHM.TerrainStyle.RiverShadow"], ["shore", "GHM.TerrainStyle.ShoreLines"]]));
+    rows.splice(2, 0, switches("GHM.TerrainStyle.MountainStyle", [["round", "GHM.TerrainStyle.Rounded"], ["snow", "GHM.TerrainStyle.Snow"], ["hatch", "GHM.TerrainStyle.Hatched"]]));
     const narrow = document.createElement("div");
     narrow.className = "form-group";
-    narrow.innerHTML = `<label for="ghm-narrow-ranges">Narrow mountain ranges</label>
+    narrow.innerHTML = `<label for="ghm-narrow-ranges">${localizeHtml("GHM.TerrainStyle.Narrow")}</label>
       <div class="form-fields ghm-example-row">
         <canvas class="ghm-symbol-example" width="280" height="112" data-terrain="narrow"></canvas>
-        <select id="ghm-narrow-ranges" name="narrow">${Object.entries(NARROW_NAMES).map(([id, name]) => `<option value="${id}">${name}</option>`).join("")}</select>
+        <select id="ghm-narrow-ranges" name="narrow">${Object.entries(NARROW_NAMES).map(([id, name]) => `<option value="${id}">${localizeHtml(name)}</option>`).join("")}</select>
       </div>
-      <p class="hint">Strict keeps every peak inside the mountains. Moderate and Bold draw fewer, larger peaks that may stand a little over the edge.</p>`;
+      <p class="hint">${localizeHtml("GHM.TerrainStyle.NarrowHint")}</p>`;
     narrow.querySelector("select").value = narrowRanges();
     rows.splice(2, 0, narrow);
     const wood = document.createElement("div");
     wood.className = "form-group";
-    wood.innerHTML = `<label for="ghm-forest-edges">Forest edges</label>
+    wood.innerHTML = `<label for="ghm-forest-edges">${localizeHtml("GHM.TerrainStyle.ForestEdges")}</label>
       <div class="form-fields ghm-example-row">
         <canvas class="ghm-symbol-example" width="280" height="112" data-terrain="wood"></canvas>
-        <select id="ghm-forest-edges" name="wood">${Object.entries(NARROW_NAMES).map(([id, name]) => `<option value="${id}">${name}</option>`).join("")}</select>
+        <select id="ghm-forest-edges" name="wood">${Object.entries(NARROW_NAMES).map(([id, name]) => `<option value="${id}">${localizeHtml(name)}</option>`).join("")}</select>
       </div>
-      <p class="hint">Strict keeps every tree inside the forest. With Moderate and Bold, trees may stand a little over the edge.</p>`;
+      <p class="hint">${localizeHtml("GHM.TerrainStyle.ForestEdgesHint")}</p>`;
     wood.querySelector("select").value = woodEdges();
     rows.splice(rows.findIndex((row) => row.querySelector('[data-terrain="forest"]')) + 1, 0, wood);
     const blend = document.createElement("div");
     blend.className = "form-group";
-    blend.innerHTML = `<label for="ghm-terrain-blend">Blend terrain colors</label>
+    blend.innerHTML = `<label for="ghm-terrain-blend">${localizeHtml("GHM.TerrainStyle.Blend")}</label>
       <div class="form-fields ghm-example-row">
         <canvas class="ghm-symbol-example" width="280" height="112" data-terrain="blend"></canvas>
-        <select id="ghm-terrain-blend" name="blend">${Object.entries(BLEND_NAMES).map(([id, name]) => `<option value="${id}">${name}</option>`).join("")}</select>
+        <select id="ghm-terrain-blend" name="blend">${Object.entries(BLEND_NAMES).map(([id, name]) => `<option value="${id}">${localizeHtml(name)}</option>`).join("")}</select>
       </div>
-      <p class="hint">For finished hex maps. Coasts, rivers, roads and borders stay sharp.</p>`;
+      <p class="hint">${localizeHtml("GHM.TerrainStyle.BlendHint")}</p>`;
     blend.querySelector("select").value = terrainBlend();
     rows.unshift(blend);
     const footer = document.createElement("footer");
     footer.className = "form-footer";
-    footer.innerHTML = `<button type="button" data-action="reset"><i class="fa-solid fa-arrow-rotate-left"></i> Use Defaults</button>
-      <button type="submit"><i class="fa-solid fa-floppy-disk"></i> Save Changes</button>`;
+    footer.innerHTML = `<button type="button" data-action="reset"><i class="fa-solid fa-arrow-rotate-left"></i> ${localizeHtml("GHM.TerrainStyle.UseDefaults")}</button>
+      <button type="submit"><i class="fa-solid fa-floppy-disk"></i> ${localizeHtml("GHM.TerrainStyle.Save")}</button>`;
     return [...rows, footer];
   }
 

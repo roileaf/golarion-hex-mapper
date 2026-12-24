@@ -1,15 +1,17 @@
 // The right-click menu of the map.
 
+import { localize, notify } from "../text.js";
+
 // Copies the place's coordinates, latitude first. Foundry's own copy function also works without https.
 export async function copyLatLong(lngLat) {
   const { lat, lng } = lngLat.wrap();
   const text = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
   try {
     await game.clipboard.copyPlainText(text);
-    ui.notifications.info(`Copied ${text}`);
+    ui.notifications.info(localize("GHM.Map.Copied", { text }));
   } catch (error) {
     console.warn("Golarion Hex Mapper | could not copy:", error);
-    ui.notifications.warn(`Golarion Hex Mapper: the browser did not allow copying. The coordinates are ${text}`);
+    notify("warn", "GHM.Map.CopyFailed", { text });
   }
 }
 

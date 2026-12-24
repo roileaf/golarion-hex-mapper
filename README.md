@@ -52,7 +52,7 @@ npm install
 npm run build
 ```
 
-`npm run build` puts MapLibre and PMTiles into `lib/`. `npm test` and `npm run lint` check the code. Report bugs on the [issue tracker](https://github.com/roileaf/golarion-hex-mapper/issues).
+`npm run build` puts MapLibre and PMTiles into `lib/`. `npm test` and `npm run lint` check the code. All texts are in `lang/en.json`; to translate the module, copy that file and add the copy under `languages` in `module.json`. Report bugs on the [issue tracker](https://github.com/roileaf/golarion-hex-mapper/issues).
 
 ## Credits
 

@@ -4,13 +4,14 @@ import { buildFrame } from "../frame.js";
 import { rebuildMap } from "./rebuild.js";
 import { mapState, windowState } from "./state.js";
 import { createSceneFromFrame, MAP_CLOSED } from "../scene/make.js";
-import { DEFAULT_SCENE_NAME } from "../settings/options.js";
+import { defaultSceneName } from "../settings/options.js";
+import { localize } from "../text.js";
 
 // The bar for making a hex map, and its button
 export function setUpSceneBar(tools, setPick) {
   const sceneBar = mapState.panel.querySelector(".ghm-scene-bar");
   // The scene bar: opened with the hexagon button, or by framing a search result
-  const sceneButton = tools.addButton("ghm-scene-toggle", "Create hex map",
+  const sceneButton = tools.addButton("ghm-scene-toggle", "GHM.Map.OpenBar",
     '<path d="M7.5 3.5h9L21 12l-4.5 8.5h-9L3 12z"/>', () => showSceneBar(sceneBar.hidden));
   const showSceneBar = (show) => {
     windowState.sceneBar = show;
@@ -35,32 +36,32 @@ export function setUpCreating(body, showFrameInfo) {
   mapState.panel.querySelector(".ghm-create").addEventListener("click", async (event) => {
     const button = event.currentTarget;
     if (!game.user.isGM) {
-      ui.notifications.warn("Only a Game Master can create hex maps.");
+      ui.notifications.warn(localize("GHM.Create.OnlyGm"));
       return;
     }
     if (!mapState.lastFrame) {
-      ui.notifications.warn("Place the hex map frame on the map first.");
+      ui.notifications.warn(localize("GHM.Create.NoFrame"));
       return;
     }
     button.disabled = true;
-    progressEl.textContent = "Loading the preview...";
+    progressEl.textContent = localize("GHM.Progress.LoadingPreview");
     const say = (text, level) => {
       progressEl.textContent = text;
       if (mapState.panel !== body) ui.notifications[level](`Golarion Hex Mapper: ${text}`);   // the map window was closed
     };
     try {
-      const name = nameInput.value.trim() || DEFAULT_SCENE_NAME;
+      const name = nameInput.value.trim() || defaultSceneName();
       const times = [];   // how long each step took, for the console (F12)
       const scene = await createSceneFromFrame(buildFrame(mapState.lastFrame.centreLon, mapState.lastFrame.centreLat), name, (text) => {
         if (times.at(-1)?.text !== text) times.push({ text, start: performance.now() });
       });
       times.push({ start: performance.now() });
       console.info(`Golarion Hex Mapper | time per step:\n${times.slice(0, -1).map((t, i) => `${((times[i + 1].start - t.start) / 1000).toFixed(1)} s  ${t.text}`).join("\n")}`);
-      say(`Hex map "${scene.name}" created${scene.ghmSummary ? ` with ${scene.ghmSummary}` : ""}. Find it in the Scenes tab.`, "info");
+      say(localize(scene.ghmSummary ? "GHM.Create.DoneWith" : "GHM.Create.Done", { name: scene.name, summary: scene.ghmSummary }), "info");
     } catch (error) {
       if (error?.message === MAP_CLOSED) return;
       console.error("Golarion Hex Mapper | could not create the hex map:", error);
-      say(`Could not create the hex map: ${error?.message ?? error}`, "error");
+      say(localize("GHM.Create.Failed", { error: error?.message ?? error }), "error");
     } finally {
       button.disabled = false;
       if (mapState.rebuildWanted && mapState.panel === body) {

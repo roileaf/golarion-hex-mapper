@@ -3,14 +3,15 @@
 import { MODULE_ID } from "../constants.js";
 import { GROUND_SWITCHES, groundFilter } from "../look/ground.js";
 import { mapState } from "./state.js";
+import { localize } from "../text.js";
 
 // The checkboxes for the layers of the map
 export function addLayerSwitches(layersEl, { layerIds, drawnLayers }) {
   // Switches for what the map shows
   const layerNames = [
-    ["geometry", "Land and water"], ["borders", "Borders"], ["locations", "Places"], ["labels", "Names of seas, forests and mountains"],
-    ["line-labels", "Names of rivers and roads"], ["region-labels", "Region names"], ["subregion-labels", "Subregion names"],
-    ["nation-labels", "Nation names"], ["province-labels", "Province names"]
+    ["geometry", "GHM.Layers.Ground"], ["borders", "GHM.Layers.Borders"], ["locations", "GHM.Layers.Places"], ["labels", "GHM.Layers.AreaNames"],
+    ["line-labels", "GHM.Layers.LineNames"], ["region-labels", "GHM.Layers.RegionNames"], ["subregion-labels", "GHM.Layers.SubregionNames"],
+    ["nation-labels", "GHM.Layers.NationNames"], ["province-labels", "GHM.Layers.ProvinceNames"]
   ];
   const known = new Map(layerNames);
   for (const id of [...known.keys(), ...layerIds.filter((layer) => !known.has(layer))]) {
@@ -29,7 +30,7 @@ export function addLayerSwitches(layersEl, { layerIds, drawnLayers }) {
         }
       }
     });
-    label.append(box, ` ${known.get(id) ?? id}`);
+    label.append(box, ` ${known.has(id) ? localize(known.get(id)) : id}`);
     layersEl.appendChild(label);
     if (id === "geometry") {
       for (const { setting, label: text } of GROUND_SWITCHES) {
@@ -43,7 +44,7 @@ export function addLayerSwitches(layersEl, { layerIds, drawnLayers }) {
           await game.settings.set(MODULE_ID, setting, groundBox.checked);
           mapState.map?.setFilter("geometry--fill", groundFilter());
         });
-        groundLabel.append(groundBox, ` ${text}`);
+        groundLabel.append(groundBox, ` ${localize(text)}`);
         layersEl.appendChild(groundLabel);
       }
     }

@@ -4,6 +4,7 @@ import { DEG } from "../geometry.js";
 import { maplibregl } from "./library.js";
 import { mapState } from "./state.js";
 import { CAP_LATITUDE } from "../render/polar.js";
+import { localize } from "../text.js";
 
 const GLOBE_UNTIL = 4.3;   // from this zoom on, the globe unrolls into a flat map
 
@@ -50,7 +51,7 @@ export function showGlobeView() {
     const on = mapState.globeView !== "flat";
     button.classList.toggle("maplibregl-ctrl-globe", !on);
     button.classList.toggle("maplibregl-ctrl-globe-enabled", on);
-    button.title = on ? "Change to flat map" : "Change to globe (seen when zoomed out)";
+    button.title = localize(on ? "GHM.Map.ToFlat" : "GHM.Map.ToGlobe");
     button.setAttribute("aria-label", button.title);
   }
 }

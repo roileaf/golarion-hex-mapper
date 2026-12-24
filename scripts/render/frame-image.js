@@ -9,6 +9,7 @@ import { forgetHiddenMap, hiddenMap, NOT_NEEDED, pointHelperAtPiece, waitFor } f
 import { AIM_LATITUDE, CAP_LATITUDE, capColour, paintPolarCaps } from "./polar.js";
 import { CODE_LAYERS, codeLayers } from "./terrain.js";
 import { HARVESTED_SOURCE_LAYERS, harvestLayers } from "./tiles.js";
+import { localize } from "../text.js";
 
 export const MAX_IMAGE_SIDE = 16383;   // the most a WebP image can have
 
@@ -82,13 +83,13 @@ export async function renderFrameImage(frame, onProgress, options = {}) {
     ...frame, zoom: frame.zoom + Math.log2(detail), pxPerMile: frame.pxPerMile * detail, toLonLat: (x, y) => frame.toLonLat(x / detail, y / detail)
   };
   if (frame.width > MAX_IMAGE_SIDE || frame.height > MAX_IMAGE_SIDE) {
-    throw new Error(`The picture would be ${frame.width} x ${frame.height} pixels, which is too big to draw. Choose fewer hexes or fewer pixels per hex.`);
+    throw new Error(localize("GHM.Errors.PictureTooBig", { width: frame.width, height: frame.height }));
   }
   const output = document.createElement("canvas");
   output.width = frame.width;
   output.height = frame.height;
   const context = output.getContext("2d");
-  if (!context) throw new Error(`The browser could not make a ${frame.width} x ${frame.height} pixel image.`);
+  if (!context) throw new Error(localize("GHM.Errors.NoPicture", { width: frame.width, height: frame.height }));
 
   context.imageSmoothingEnabled = true;
   // Not "medium" or "high": with those, some browsers leave out pieces larger than 2048 pixels without an error.
@@ -124,7 +125,7 @@ export async function renderFrameImage(frame, onProgress, options = {}) {
     helper.resize();
     // The map shrinks its picture when the graphics card has no room for it, which would spoil the scene
     if (helper.getCanvas().width < css * 0.9) {
-      throw new Error("The graphics card ran out of memory. Close other browser tabs and try again, or set Edge smoothing to Off in the module's settings.");
+      throw new Error(localize("GHM.Errors.GraphicsMemory"));
     }
   };
   const capture = (draw) => {
@@ -183,12 +184,12 @@ export async function renderFrameImage(frame, onProgress, options = {}) {
         aim = [target[0], Math.sign(target[1]) * AIM_LATITUDE];
         const offsetPixels = (Math.abs(target[1]) - AIM_LATITUDE) * DEG * frame.radius * frame.pxPerMile;
         viewCss = Math.ceil(2 * (offsetPixels + extent / 2)) + 32;
-        if (viewCss > 6144) throw new Error("Part of this frame is too far beyond 85 degrees latitude to draw.");
+        if (viewCss > 6144) throw new Error(localize("GHM.Errors.TooFarNorth"));
       }
     }
     const ratio = Math.max(1, Math.min(supersample, Math.floor(6144 / viewCss)));
     setViewSize(viewCss, ratio);
-    onProgress?.("Drawing the map...", done / total);
+    onProgress?.(localize("GHM.Progress.DrawingMap"), done / total);
     pointHelperAtPiece(helper, close, cx * detail, cy * detail, viewCss * detail, aim);
     await waitFor(helper, "idle");
     try {
@@ -217,7 +218,7 @@ export async function renderFrameImage(frame, onProgress, options = {}) {
       options.terrain.add(target.getImageData(0, 0, size, size).data, x0 - 3, y0 - 3, size);
     }
     done += extent * extent;
-    onProgress?.("Drawing the map...", done / total);
+    onProgress?.(localize("GHM.Progress.DrawingMap"), done / total);
   };
 
   try {

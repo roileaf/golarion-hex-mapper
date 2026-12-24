@@ -3,6 +3,7 @@
 import { MODULE_ID } from "../constants.js";
 import { findMapData, readJson } from "../map-data.js";
 import { mapState } from "./state.js";
+import { localize } from "../text.js";
 
 // The search box and its results
 export function setUpSearch(tools, { showSceneBar, setPick, showFrame, guard }) {
@@ -56,7 +57,7 @@ export function setUpSearch(tools, { showSceneBar, setPick, showFrame, guard }) 
       const items = await loadSearch();
       if (own !== searches) return;
       if (!items) {
-        resultsEl.textContent = "The search list is missing. A Game Master can add it under Map Data in the module's settings.";
+        resultsEl.textContent = localize("GHM.Search.Missing");
         return;
       }
       const starts = [];
@@ -67,7 +68,7 @@ export function setUpSearch(tools, { showSceneBar, setPick, showFrame, guard }) 
       }
       const found = [...starts, ...contains].slice(0, 15);
       if (!found.length) {
-        resultsEl.textContent = "No matches.";
+        resultsEl.textContent = localize("GHM.Search.NoMatches");
         return;
       }
       for (const item of found) {
@@ -88,8 +89,8 @@ export function setUpSearch(tools, { showSceneBar, setPick, showFrame, guard }) 
         const frameButton = document.createElement("button");
         frameButton.type = "button";
         frameButton.className = "ghm-result-frame";
-        frameButton.textContent = "Frame";
-        frameButton.title = "Go there and place the hex map frame";
+        frameButton.textContent = localize("GHM.Search.Frame");
+        frameButton.title = localize("GHM.Search.FrameHint");
         frameButton.addEventListener("click", () => {
           const place = locate(item);
           resultsEl.replaceChildren();
@@ -103,7 +104,7 @@ export function setUpSearch(tools, { showSceneBar, setPick, showFrame, guard }) 
       }
     } catch (error) {
       console.error("Golarion Hex Mapper | search failed:", error);
-      if (own === searches) resultsEl.textContent = "The search list could not be loaded. Check the connection to the server and try again.";
+      if (own === searches) resultsEl.textContent = localize("GHM.Search.Failed");
     }
   };
   searchInput.addEventListener("input", () => {

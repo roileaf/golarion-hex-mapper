@@ -1,6 +1,7 @@
 // Distances over the globe.
 
 import { DEG, WORLD_CIRCUMFERENCE } from "../geometry.js";
+import { localize } from "../text.js";
 
 const toVector = ([lng, lat]) => [Math.cos(lat * DEG) * Math.cos(lng * DEG), Math.cos(lat * DEG) * Math.sin(lng * DEG), Math.sin(lat * DEG)];
 
@@ -31,8 +32,8 @@ function shortestWay(a, b) {
 // A distance in miles, with kilometers in brackets; short ones in feet and meters
 function distanceText(miles) {
   const rounded = (value) => value.toLocaleString("en-US", { maximumFractionDigits: value < 20 ? 1 : 0 });
-  if (miles < 0.2) return `${rounded(miles * 5280)} ft (${rounded(miles * 1609.344)} m)`;
-  return `${rounded(miles)} mi (${rounded(miles * 1.609344)} km)`;
+  if (miles < 0.2) return localize("GHM.Map.ShortDistance", { feet: rounded(miles * 5280), meters: rounded(miles * 1609.344) });
+  return localize("GHM.Map.Distance", { miles: rounded(miles), kilometers: rounded(miles * 1.609344) });
 }
 
 // What the map shows for a measured line: its points, the way between them and the length of each stretch

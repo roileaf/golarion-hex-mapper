@@ -10,6 +10,7 @@ import { paintShores, planShores } from "../render/shores.js";
 import { canvasToBlob } from "./files.js";
 import { smallCopy } from "./prepare.js";
 import { terrainBlend } from "../settings/options.js";
+import { localize } from "../text.js";
 
 // The chosen pins, labels and extras, with what of them becomes part of the picture
 export async function chooseMarks({ frame, items, extras }, { pins: pinIds, labels: labelIds, symbols, look, options }) {
@@ -42,18 +43,18 @@ export async function finishPicture(canvas, job, { symbols, grain, look }, embed
   };
   if (terrain) {
     await blendGround(canvas, frame, terrain, terrainBlend(), (text, part) => step(text, 0.4 + 0.05 * part));
-    step("Drawing the shores...", 0.45);
+    step(localize("GHM.Progress.Shores"), 0.45);
     await breathe();
     if (job.shorePlan()) paintShores(context, job.shorePlan());
     if (symbols) {
       if (report) job.tell = (text, part = 0) => report(text, 0.46 + 0.14 * part);
       const paint = await job.symbolPlan();
-      step("Drawing terrain symbols...", 0.6);
+      step(localize("GHM.Progress.DrawingSymbols"), 0.6);
       await breathe();
       await paint.slowly(context, { x: 0, y: 0, width: frame.width, height: frame.height }, unwanted);
     }
   }
-  step("Finishing the picture...", 0.64);
+  step(localize("GHM.Progress.Finishing"), 0.64);
   applyParchmentFinish(context, frame, grain);
   // After the finish, so its shading and grain do not make names and the legend harder to read
   if (embedded) drawMarks(context, frame, embedded, { iconScale: look.exportIconScale });

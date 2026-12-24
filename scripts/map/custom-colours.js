@@ -6,6 +6,7 @@ import { ART, artFromPalette, BUILTIN_PALETTES, CUSTOM_COLOURS, CUSTOM_KEYS, cus
 import { renewLegend } from "./legend.js";
 import { showMarkColours } from "./mark-colours.js";
 import { mapState } from "./state.js";
+import { localize } from "../text.js";
 
 // Shows changed custom colours in the open map window and its legend, without opening it again
 function showCustomColours(colours) {
@@ -32,14 +33,14 @@ export function buildCustomColours(element) {
   note.className = "ghm-custom-note";
   const save = () => game.settings.set(MODULE_ID, "customColours", JSON.stringify(Object.fromEntries(CUSTOM_KEYS.map((key) => [key, colours[key]]))));
   const showNote = () => {
-    const names = { ...CUSTOM_COLOURS.Terrain, ...CUSTOM_COLOURS["Roads and buildings"] };
+    const names = { ...CUSTOM_COLOURS.terrain.colours, ...CUSTOM_COLOURS.roads.colours };
     const keys = Object.keys(names);
     const alike = [];
     keys.forEach((a, i) => keys.slice(i + 1).forEach((b) => {
       const other = toLab(colours[b]);
-      if (Math.hypot(...toLab(colours[a]).map((v, k) => v - other[k])) < 0.025) alike.push(`${names[a]} and ${names[b].toLowerCase()}`);
+      if (Math.hypot(...toLab(colours[a]).map((v, k) => v - other[k])) < 0.025) alike.push(localize("GHM.CustomColors.Pair", { first: localize(names[a]), second: localize(names[b]).toLowerCase() }));
     }));
-    note.textContent = alike.length ? `Hard to tell apart: ${alike.slice(0, 4).join("; ")}${alike.length > 4 ? "; and more" : ""}.` : "";
+    note.textContent = alike.length ? localize(alike.length > 4 ? "GHM.CustomColors.AlikeMore" : "GHM.CustomColors.Alike", { pairs: alike.slice(0, 4).join("; ") }) : "";
     note.hidden = !alike.length;
   };
 
@@ -47,8 +48,8 @@ export function buildCustomColours(element) {
   start.className = "ghm-colour";
   const startSelect = document.createElement("select");
   startSelect.className = "ghm-custom-start";
-  startSelect.add(new Option("Choose a scheme...", ""));
-  for (const [key, { label }] of Object.entries(BUILTIN_PALETTES)) startSelect.add(new Option(label, key));
+  startSelect.add(new Option(localize("GHM.CustomColors.Choose"), ""));
+  for (const [key, { label }] of Object.entries(BUILTIN_PALETTES)) startSelect.add(new Option(localize(label), key));
   startSelect.addEventListener("change", async () => {
     if (!startSelect.value) return;
     colours = schemeColours(startSelect.value);
@@ -58,13 +59,13 @@ export function buildCustomColours(element) {
     showCustomColours(colours);
     await save();
   });
-  start.append("Copy ", startSelect);
+  start.append(`${localize("GHM.CustomColors.Copy")} `, startSelect);
   element.append(start, note);
 
-  for (const [title, group] of Object.entries(CUSTOM_COLOURS)) {
+  for (const { title, colours: group } of Object.values(CUSTOM_COLOURS)) {
     const heading = document.createElement("div");
     heading.className = "ghm-custom-title";
-    heading.textContent = title;
+    heading.textContent = localize(title);
     const grid = document.createElement("div");
     grid.className = "ghm-custom-grid";
     for (const [key, name] of Object.entries(group)) {
@@ -84,7 +85,7 @@ export function buildCustomColours(element) {
         await save();
       });
       inputs.set(key, input);
-      label.append(input, ` ${name}`);
+      label.append(input, ` ${localize(name)}`);
       grid.append(label);
     }
     element.append(heading, grid);

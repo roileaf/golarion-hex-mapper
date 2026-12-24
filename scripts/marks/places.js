@@ -2,7 +2,10 @@
 
 import { categoryOf } from "./categories.js";
 import { loadPlaceText, loadSearchPoints, normaliseName, placeInfoInTown, placeNameIndex, resolvePlaceInfo } from "./place-files.js";
-import { escapeHtml } from "./wiki-text.js";
+import { escapeHtml, localize, localizeHtml } from "../text.js";
+
+// The heading above the list of places in a town, on its journal page
+const placesHere = () => `<h3>${localizeHtml("GHM.Journal.PlacesHere")}</h3>`;
 
 // How far (in miles) places can be from a settlement's centre and still count as inside it
 function settlementRadius(icon) {
@@ -66,7 +69,7 @@ async function foldIntoSettlements(frame, places, text) {
   for (const [home, members] of inside) {
     members.sort((a, b) => a.name.localeCompare(b.name));
     const list = members.map((m) => `<li>${m.link ? `<a href="${escapeHtml(m.link)}">${escapeHtml(m.name)}</a>` : escapeHtml(m.name)}</li>`).join("");
-    home.description = `${home.description.split("<h3>Places here</h3>")[0]}<h3>Places here</h3><ul>${list}</ul>`;
+    home.description = `${home.description.split(placesHere())[0]}${placesHere()}<ul>${list}</ul>`;
   }
 }
 
@@ -95,7 +98,7 @@ export async function preparePlaces(frame, harvested) {
       // real, so keep it, with its own text if it has one and the list of the places bundled with it.
       stats.groups++;
       const own = placeNameIndex(text).get(normaliseName(info.name));
-      description = `${own && own.link === info.link ? own.description : ""}<h3>Places here</h3>${info.members}`;
+      description = `${own && own.link === info.link ? own.description : ""}${placesHere()}${info.members}`;
     }
     const name = info?.name || place.label;
     if (!name) {
@@ -120,10 +123,10 @@ export async function preparePlaces(frame, harvested) {
   places.splice(0, places.length, ...unique);
   await foldIntoSettlements(frame, places, text);
   // The poles are not in the map data, so add them when the frame covers one
-  for (const [name, latitude] of [["North Pole", 90], ["South Pole", -90]]) {
+  for (const [name, text, latitude] of [["GHM.Journal.NorthPole", "GHM.Journal.NorthPoleText", 90], ["GHM.Journal.SouthPole", "GHM.Journal.SouthPoleText", -90]]) {
     const [x, y] = frame.toPixel(frame.centreLon, latitude);
     if (x >= 0 && y >= 0 && x < frame.width && y < frame.height) {
-      places.push({ id: `pole-${latitude}`, kind: "place", fid: `pole-${latitude}`, name, link: "", description: `<p>The ${name.toLowerCase().replace(" pole", "ern pole")} of the map.</p>`, category: "pole", importance: -1, x, y });
+      places.push({ id: `pole-${latitude}`, kind: "place", fid: `pole-${latitude}`, name: localize(name), link: "", description: `<p>${localizeHtml(text)}</p>`, category: "pole", importance: -1, x, y });
     }
   }
   const order = { pole: -1, capital: 0, city: 1, town: 2, site: 3, inside: 4 };

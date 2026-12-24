@@ -8,8 +8,8 @@ import { ART, mixColours } from "../look/palette.js";
 export const RED = "#981a1d";
 export const PIN_RED = "#b81e22";   // brighter, as the icons are small and have black outlines
 export const BLACK = "#000000";
-export const PIN_COLOURS = { white: "White", black: "Black", red: "Red" };
-export const LABEL_COLOURS = { black: "Black", white: "White", red: "Red" };
+export const PIN_COLOURS = { white: "GHM.Colors.White", black: "GHM.Colors.Black", red: "GHM.Colors.Red" };
+export const LABEL_COLOURS = { black: "GHM.Colors.Black", white: "GHM.Colors.White", red: "GHM.Colors.Red" };
 export const pinColour = () => ({ red: PIN_RED, black: BLACK })[game.settings.get(MODULE_ID, "pinColour")] ?? "#ffffff";
 
 // Until a label colour is chosen, names are white in the Wiki scheme, as on the wiki, and black in the others

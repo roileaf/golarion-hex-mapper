@@ -1,5 +1,7 @@
 // Reading the map file.
 
+import { localize } from "../text.js";
+
 // Checks which of the downloaded icon sheet and font files are in the module folder.
 export async function wikiAssetsAvailable(spriteJsonUrl, fontUrl) {
   const check = async (url) => {
@@ -73,6 +75,6 @@ export function markMissingTiles(handler) {
 export async function unpackMapData(data, compression) {
   if (compression === 1) return data;
   const format = { 0: "deflate-raw", 2: "gzip" }[compression];
-  if (!format) throw new Error(`This map file uses a compression this module cannot read (code ${compression}).`);
+  if (!format) throw new Error(localize("GHM.Errors.Compression", { code: compression }));
   return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream(format))).arrayBuffer();
 }

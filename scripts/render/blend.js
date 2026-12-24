@@ -4,6 +4,7 @@ import { ART, hexToRgb } from "../look/palette.js";
 import { SCATTER_KINDS } from "../look/symbols.js";
 import { breathe } from "./hidden-map.js";
 import { BLENDS } from "../settings/options.js";
+import { localize } from "../text.js";
 
 // Fades the ground colours of neighbouring terrains into each other. Water, roads, buildings, borders and shores stay
 // as they are. The picture may also be a smaller copy of the scene. It is done in squares, to save memory.
@@ -56,7 +57,7 @@ export async function blendGround(canvas, frame, terrain, choice, onProgress, pa
   for (let row = 0; row < rows; row++) {
     for (let column = 0; column < columns; column++) {
       if (performance.now() - rest > 100) {   // keeps the browser responsive
-        onProgress?.("Blending the terrain colors...", (row * columns + column) / (rows * columns));
+        onProgress?.(localize("GHM.Progress.Blending"), (row * columns + column) / (rows * columns));
         await breathe();
         rest = performance.now();
       }
