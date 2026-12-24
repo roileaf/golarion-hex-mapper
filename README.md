@@ -45,12 +45,13 @@ It works with any game system.
 
 ## Installing the module
 
-<!-- Before publishing: with the first release on GitHub, replace these steps with Foundry's own way:
-     Add-on Modules > Install Module > paste the address of module.json into "Manifest URL" > Install.
-     The release must contain the folders lib, fonts and sprites, which are not in git. -->
+1. On Foundry's setup screen, where you choose your world, open the **Add-on Modules** tab and click **Install Module**.
+2. Paste this address into **Manifest URL** at the bottom, and click **Install**:
 
-1. Put the module's folder, `golarion-hexmap`, into the folder `Data/modules` of your Foundry server.
-2. Restart Foundry.
+   ```
+   https://github.com/ditzer252/golarion-hexmap/releases/latest/download/module.json
+   ```
+
 3. Start your world and log in as Gamemaster.
 4. In the sidebar, open the **Settings** tab (the gears) and click **Module Management**.
 5. Check **Golarion Hex Map** and click **Save Module Settings**. If Foundry asks to reload, confirm it.
@@ -122,8 +123,8 @@ Updating the module does not remove the map.
 
 ![The window "Add to the map", with the choices on the left and the preview on the right](docs/add-to-the-map.jpg)
 
-- **Places and names:** which places get a pin, and which names become labels. Check whole groups, or open **Choose single places and names**.
-- **Pins and labels:** the size of the icons and names, and the font.
+- **Places and labels:** which places get a pin, and which names become labels. Check whole groups, or open **Choose single places and labels**.
+- **Pins and labels:** the size of the icons and labels, and the font.
 - **In the map:** terrain symbols, paper grain, and the button **Adjust Terrain Style** for the size of mountains and trees, soft or hard edges between terrains, and shore lines.
 - **Map extras:** legend, compass rose and scale. You can move or delete them afterwards.
 - **Let players see right away:** what is not checked is only visible to you until you share it.
@@ -144,7 +145,7 @@ The island around Absalom, with every choice left as it is. The colors are those
 4. Type `Isle of Kortos` as the name and click **Create Hex Map**.
 5. In **Add to the map**, change nothing and click **Create Hex Map**.
 
-The result is the picture at the top of this page. The capital and the towns have pins and names. Players see the names, but not the pins, until you share them.
+The result is the picture at the top of this page. The capital and the towns have pins and labels, and rivers, forests and mountains have labels. Players see the labels, but not the pins, until you share them.
 
 ### 2. A wilderness to explore: the Stolen Lands
 
@@ -154,7 +155,7 @@ For hexploration, where the players find things out for themselves. You see ever
 2. Search for `Tuskwater` and click **Frame**.
 3. Set the frame to **20** × **14** hexes and the **Hex size** to **10.4** miles.
 4. Name it `Stolen Lands` and click **Create Hex Map**.
-5. Under **Places and names**, check **Pin** for **Other places and sites**.
+5. Under **Places and labels**, check **Pin** for **Other places and sites**.
 6. Under **Let players see right away**, uncheck **The labels**. **The pins** is off already.
 7. Click **Create Hex Map**.
 
@@ -172,12 +173,12 @@ One-mile hexes, for day trips around a home base.
 2. Search for `Sandpoint` and click **Frame** next to **Sandpoint Hinterlands**.
 3. Set the frame to **16** × **12** hexes and the **Hex size** to **1** mile.
 4. Name it `Around Sandpoint` and click **Create Hex Map**.
-5. Under **Places and names**, check **Pin** and **Label** for **Other places and sites**, and **Label** for **River names**.
+5. Under **Places and labels**, check **Pin** and **Label** for **Other places and sites**.
 6. Click **Create Hex Map**.
 
 ![A hex map of the land around Sandpoint with one-mile hexes](docs/sandpoint.jpg)
 
-Names move aside for each other. If two still touch, drag one away: see [Questions](#questions).
+Labels that would cover another are turned off. You can turn them back on under **Pins and labels**, or check **Adjust label positions to avoid overlap**. You can also move labels by hand once the map is made: see [Questions](#questions).
 
 ### 4. A map to hand out: the Shackles
 
@@ -193,29 +194,29 @@ One picture with everything in it, to show, send or print.
 
 ![A map of the Shackles with names, a legend and a compass rose in the picture](docs/shackles.jpg)
 
-The picture is in the folder `assets/golarion-hex-maps` in Foundry's data folder. The hex lines are not in it, as Foundry draws them itself.
+The picture is in your world's own folder: see [Questions](#questions). The hex lines are not in it, as Foundry draws them itself.
 
-What is embedded cannot be moved afterwards, so look at the preview first. Names move aside for each other, but on a crowded map there may not be room for all of them. You can uncheck single names under **Choose single places and names**.
+What is embedded cannot be moved afterwards, so look at the preview first. Labels that would cover another are turned off. You can turn them back on under **Pins and labels**, or check **Adjust label positions to avoid overlap**. You can uncheck single labels under **Choose single places and labels**.
 
 ## Questions
 
 **How do I show a pin to the players later?**
 Open the journal with the name of your hex map and "- places". In its list of pages, right-click the place and choose **Configure Ownership**. Set **All Players** to **Observer**, and save. To share all pins at once, do the same with the whole journal in the **Journal** tab.
 
-**How do I move, change or delete a name?**
-On the left side of the screen, click **Drawing Tools**. Drag the name to move it. Double-click it to change its text or color on the **Text** tab. To delete it, click it and press Delete.
+**How do I move, change or delete a label?**
+On the left side of the screen, click **Drawing Tools**. Drag the label to move it. Double-click it to change its text or color on the **Text** tab. To delete it, click it and press Delete.
 
 **How do I move the legend or the compass rose?**
 On the left side of the screen, click **Tile Controls**, then drag it where you want it. In the first example, the legend can go to the lower right, so that it does not cover the northern island.
 
-**How do I hide or show all names at once?**
+**How do I hide or show all labels at once?**
 On the left side of the screen, click **Tile Controls**, then **Show or hide map labels** (the letter A).
 
 **Can the hexes stand on their flat side?**
 Yes. In the module's settings (**Settings** tab, **Game Settings**, **Golarion Hex Map**), change **Hex direction**. It applies to the hex maps you make from then on.
 
 **Where are the pictures saved?**
-In the folder `assets/golarion-hex-maps` in Foundry's data folder. In the module's settings you can choose another one.
+In your world's own folder: `worlds/<your world>/assets/golarion-hex-maps` in Foundry's data folder. Foundry's backups of the world include them. If you delete the world, its hex map pictures are deleted too. In the module's settings you can choose another folder.
 
 **The image is too big, or making a map is slow.**
 Choose fewer **Pixels per hex**, or a frame with fewer hexes. An image can have at most 16,383 pixels on each side. In the module's settings, setting **Edge smoothing** to **Medium** or **Off** makes the drawing faster. If even a small map takes very long, check your browser's settings: hardware acceleration should be on, so that the browser uses your graphics card.

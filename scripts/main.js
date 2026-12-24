@@ -1011,6 +1011,67 @@ const symbolOn = (terrain) => !game.settings.get(MODULE_ID, "symbolsOff")?.[terr
 const DENSITY_RANGE = { min: 0.5, max: 1.5, step: 0.05 };
 const mountainDensity = () => Math.max(DENSITY_RANGE.min, Math.min(DENSITY_RANGE.max, Number(game.settings.get(MODULE_ID, "mountainDensity")) || 1));
 
+// How mountains fill places too narrow for large peaks. Strict keeps every peak inside its terrain, which makes them tiny.
+// The others draw fewer, larger ones that may stand a little over the edge: "share" of a peak must be on mountain
+// ground, and "gap" is the space between them.
+const NARROW_RANGES = {
+  strict: null,
+  moderate: { sizes: [0.21, 0.17, 0.13, 0.1, 0.08], share: 0.6, gap: 0.7 },
+  bold: { sizes: [0.3, 0.25, 0.2, 0.16, 0.13, 0.1, 0.08], share: 0.42, gap: 0.8 }
+};
+const NARROW_NAMES = { strict: "Strict", moderate: "Moderate", bold: "Bold" };
+const narrowRanges = () => { const choice = game.settings.get(MODULE_ID, "narrowRanges"); return choice in NARROW_RANGES ? choice : "moderate"; };
+// A narrow strip of mountains, filled as chosen
+function drawNarrowExample(canvas, choice, shown, look) {
+  const ctx = canvas.getContext("2d");
+  const { width, height } = canvas;
+  const middle = (x) => height * 0.62 + 12 * Math.sin(x / 45);
+  ctx.fillStyle = ART.land;
+  ctx.fillRect(0, 0, width, height);
+  ctx.beginPath();
+  for (let x = 0; x <= width; x += 5) ctx.lineTo(x, middle(x) - 12);
+  for (let x = width; x >= 0; x -= 5) ctx.lineTo(x, middle(x) + 12);
+  ctx.fillStyle = ART.tints.mountains;
+  ctx.fill();
+  if (!shown) return;
+  const kind = SCATTER_KINDS.find((k) => k.terrain === "mountains");
+  const tall = { strict: 15, moderate: 32, bold: 48 }[choice];
+  ctx.strokeStyle = ART.lines.mountains ?? ART.ink;
+  ctx.lineWidth = choice === "strict" ? 1 : 1.6;
+  ctx.lineJoin = ctx.lineCap = "round";
+  const rand = seededRandom(5);
+  for (let x = tall * 0.7; x < width; x += tall * (1.05 + rand() * 0.35)) kind.draw(ctx, x, middle(x) + 8, tall * (0.85 + rand() * 0.3), seededRandom(Math.round(x)), look);
+}
+
+// How far trees may stand over the edge of a wood, onto plain land and hills: the middle of a tree at most this far
+// outside, in tree heights. Strict keeps every tree completely inside, which leaves a bare rim.
+const WOOD_EDGES = { strict: null, moderate: 0, bold: 0.45 };
+const woodEdges = () => { const choice = game.settings.get(MODULE_ID, "forestEdges"); return choice in WOOD_EDGES ? choice : "moderate"; };
+// The lower edge of a wood, with trees as chosen
+function drawWoodExample(canvas, choice, shown) {
+  const ctx = canvas.getContext("2d");
+  const { width, height } = canvas;
+  const edge = (x) => height * 0.55 + 8 * Math.sin(x / 38);
+  ctx.fillStyle = ART.land;
+  ctx.fillRect(0, 0, width, height);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  for (let x = 0; x <= width; x += 5) ctx.lineTo(x, edge(x));
+  ctx.lineTo(width, 0);
+  ctx.fillStyle = ART.tints.forest;
+  ctx.fill();
+  if (!shown) return;
+  const kind = SCATTER_KINDS.find((k) => k.terrain === "forest");
+  ctx.strokeStyle = ART.lines.forest ?? ART.ink;
+  ctx.lineWidth = 1.6;
+  ctx.lineJoin = ctx.lineCap = "round";
+  const rand = seededRandom(11);
+  const lowest = { strict: -5, moderate: 14, bold: 28 }[choice];   // where the foot of the front row stands, below the edge
+  for (let row = 5; row >= 0; row--) {
+    for (let x = (row % 2) * 12 - 4; x < width + 12; x += 21 + rand() * 6) kind.draw(ctx, x, edge(x) + lowest - row * 17 + rand() * 4, 30 + rand() * 6, seededRandom(Math.round(x * 5 + row)), { inside: row > 0 });
+  }
+}
+
 // How many fine lines follow the coast
 const SHORE_RANGE = { min: 1, max: 5, step: 1 };
 const shoreCount = () => Math.max(SHORE_RANGE.min, Math.min(SHORE_RANGE.max, Math.round(Number(game.settings.get(MODULE_ID, "shoreCount"))) || 3));
@@ -1121,6 +1182,26 @@ class TerrainSymbolSettings extends foundry.applications.api.ApplicationV2 {
     };
     rows.splice(rows.length - 1, 0, switches("Coast and rivers", [["shadow", "Coast shadow"], ["rivers", "River shadow"], ["shore", "Shore lines"]]));
     rows.splice(2, 0, switches("Mountain style", [["round", "Rounded tops"], ["snow", "Snow"], ["hatch", "Hatched shading"]]));
+    const narrow = document.createElement("div");
+    narrow.className = "form-group";
+    narrow.innerHTML = `<label for="ghm-narrow-ranges">Narrow mountain ranges</label>
+      <div class="form-fields ghm-example-row">
+        <canvas class="ghm-symbol-example" width="280" height="112" data-terrain="narrow"></canvas>
+        <select id="ghm-narrow-ranges" name="narrow">${Object.entries(NARROW_NAMES).map(([id, name]) => `<option value="${id}">${name}</option>`).join("")}</select>
+      </div>
+      <p class="hint">Strict keeps every peak inside the mountains. Moderate and Bold draw fewer, larger peaks that may stand a little over the edge.</p>`;
+    narrow.querySelector("select").value = narrowRanges();
+    rows.splice(2, 0, narrow);
+    const wood = document.createElement("div");
+    wood.className = "form-group";
+    wood.innerHTML = `<label for="ghm-forest-edges">Forest edges</label>
+      <div class="form-fields ghm-example-row">
+        <canvas class="ghm-symbol-example" width="280" height="112" data-terrain="wood"></canvas>
+        <select id="ghm-forest-edges" name="wood">${Object.entries(NARROW_NAMES).map(([id, name]) => `<option value="${id}">${name}</option>`).join("")}</select>
+      </div>
+      <p class="hint">Strict keeps every tree inside the forest. With Moderate and Bold, trees may stand a little over the edge.</p>`;
+    wood.querySelector("select").value = woodEdges();
+    rows.splice(rows.findIndex((row) => row.querySelector('[data-terrain="forest"]')) + 1, 0, wood);
     const blend = document.createElement("div");
     blend.className = "form-group";
     blend.innerHTML = `<label for="ghm-terrain-blend">Blend terrain colors</label>
@@ -1151,6 +1232,18 @@ class TerrainSymbolSettings extends foundry.applications.api.ApplicationV2 {
       const { terrain } = canvas.dataset;
       if (terrain === "blend") {
         drawBlendExample(canvas, elements.blend.value);
+        continue;
+      }
+      if (terrain === "wood") {
+        const shown = elements["show-forest"].checked;
+        elements.wood.disabled = !shown;
+        drawWoodExample(canvas, elements.wood.value, shown);
+        continue;
+      }
+      if (terrain === "narrow") {
+        const shown = elements["show-mountains"].checked;
+        elements.narrow.disabled = !shown;
+        drawNarrowExample(canvas, elements.narrow.value, shown, { snow: 0, round: elements.round.checked, hatch: elements.hatch.checked });
         continue;
       }
       const size = terrain === "shoreCount" ? Number(elements[terrain].value) : sliderValue(elements[terrain]);
@@ -1194,6 +1287,8 @@ class TerrainSymbolSettings extends foundry.applications.api.ApplicationV2 {
     for (const name of [...Object.keys(SYMBOL_NAMES), "density"]) this.form.elements[name].value = 0;   // 100%
     for (const terrain of Object.keys(SYMBOL_NAMES)) this.form.elements[`show-${terrain}`].checked = true;
     this.form.elements.shoreCount.value = 3;
+    this.form.elements.narrow.value = game.settings.settings.get(`${MODULE_ID}.narrowRanges`).default;
+    this.form.elements.wood.value = game.settings.settings.get(`${MODULE_ID}.forestEdges`).default;
     this.form.elements.blend.value = game.settings.settings.get(`${MODULE_ID}.terrainBlend`).default;
     for (const [name, setting] of Object.entries(SYMBOL_SWITCHES)) this.form.elements[name].checked = game.settings.settings.get(`${MODULE_ID}.${setting}`).default;
     this.#showExamples();
@@ -1204,6 +1299,8 @@ class TerrainSymbolSettings extends foundry.applications.api.ApplicationV2 {
     await game.settings.set(MODULE_ID, "symbolSizes", sizes);
     await game.settings.set(MODULE_ID, "symbolsOff", Object.fromEntries(Object.keys(SYMBOL_NAMES).filter((terrain) => !form.elements[`show-${terrain}`].checked).map((terrain) => [terrain, true])));
     await game.settings.set(MODULE_ID, "mountainDensity", sliderValue(form.elements.density));
+    await game.settings.set(MODULE_ID, "narrowRanges", form.elements.narrow.value);
+    await game.settings.set(MODULE_ID, "forestEdges", form.elements.wood.value);
     await game.settings.set(MODULE_ID, "terrainBlend", form.elements.blend.value);
     await game.settings.set(MODULE_ID, "shoreCount", Number(form.elements.shoreCount.value));
     for (const [name, setting] of Object.entries(SYMBOL_SWITCHES)) await game.settings.set(MODULE_ID, setting, form.elements[name].checked);
@@ -1215,15 +1312,53 @@ class TerrainSymbolSettings extends foundry.applications.api.ApplicationV2 {
 const MARK_RANGE = { min: 0.5, max: 3, step: 0.05 };
 function markLook() {
   const size = (key) => Math.max(MARK_RANGE.min, Math.min(MARK_RANGE.max, Number(game.settings.get(MODULE_ID, key)) || 1));
-  return { exportIconScale: size("exportIconScale"), exportTextScale: size("exportTextScale"), labelFont: String(game.settings.get(MODULE_ID, "labelFont") || "Signika") };
+  return { exportIconScale: size("exportIconScale"), exportTextScale: size("exportTextScale"), labelFont: String(game.settings.get(MODULE_ID, "labelFont") || "Signika"), adjustLabels: !!game.settings.get(MODULE_ID, "adjustLabels") };
+}
+
+// Puts every setting of the module back to its default. What is not a choice stays: which map data was offered.
+async function restoreDefaults() {
+  const own = [...game.settings.settings.values()].filter(({ namespace, key }) => namespace === MODULE_ID && key !== "dataOffered");
+  for (const { key, default: usual } of own) {
+    const value = foundry.utils.deepClone(usual);
+    if (JSON.stringify(game.settings.get(MODULE_ID, key)) !== JSON.stringify(value)) await game.settings.set(MODULE_ID, key, value);
+  }
+  // Windows that are open still show the old choices, and saving them would bring those back
+  const { instances } = foundry.applications;
+  await instances.get("golarion-hexmap-symbols")?.close();
+  if (instances.get("settings-config")?.rendered) await instances.get("settings-config").render({ force: true });
+  rebuildMap();
+}
+
+// The button in the module's settings. Foundry opens a window for each such button, and this one is only a question.
+class RestoreDefaults extends foundry.applications.api.ApplicationV2 {
+  async render() {
+    const sure = await foundry.applications.api.DialogV2.confirm({
+      window: { title: "Golarion Hex Map: Restore Default Settings", icon: "fa-solid fa-arrow-rotate-left" },
+      content: `<p>Put all settings of Golarion Hex Map back to their defaults?</p>
+        <p>This includes your choices in the map window, "Add to the map" and "Terrain Style", and your own Custom colors.
+        Your hex maps and the downloaded map data stay as they are.</p>`,
+      yes: { label: "Restore Defaults", icon: "fa-solid fa-arrow-rotate-left" }, no: { label: "Cancel" }
+    });
+    if (!sure) return this;
+    try {
+      await restoreDefaults();
+      ui.notifications.info("Golarion Hex Map: all settings are back to their defaults.");
+    } catch (error) {
+      console.error("Golarion Hex Map | could not restore the defaults:", error);
+      ui.notifications.error(`Golarion Hex Map: not all settings could be put back: ${error?.message ?? error}`);
+    }
+    return this;
+  }
 }
 
 const DEFAULT_SCENE_NAME = "Golarion Hex Map";   // for a scene without a name of its own
-const SCENE_FOLDER = "assets/golarion-hex-maps";   // "golarion-hexmap-scenes" until 2026-12-23
+// In the world's own folder, beside the pictures Foundry keeps there, so a backup of the world has the hex maps too.
+// "assets/golarion-hex-maps" until 2026-12-24.
+const defaultSceneFolder = () => `worlds/${game.world.id}/assets/golarion-hex-maps`;
 // The chosen folder for scene images, without stray slashes and without steps out of the data folder
 function sceneFolder() {
   const parts = String(game.settings.get(MODULE_ID, "sceneFolder") ?? "").split(/[\\/]+/).map((part) => part.trim());
-  return parts.filter((part) => part && part !== "." && part !== "..").join("/") || SCENE_FOLDER;
+  return parts.filter((part) => part && part !== "." && part !== "..").join("/") || defaultSceneFolder();
 }
 
 Hooks.once("init", () => {
@@ -1247,8 +1382,8 @@ Hooks.once("init", () => {
     choices: { odd: "Starts with a whole hex", even: "Starts with a half hex" }
   });
   add("sceneFolder", {
-    name: "Folder for hex map images", type: String, default: SCENE_FOLDER, filePicker: "folder",
-    hint: `Where the images of new hex maps are saved, inside Foundry's data folder. The folder is made if it does not exist. Hex maps you already have keep their images where they are. Leave it empty to use "${SCENE_FOLDER}".`
+    name: "Folder for hex map images", type: String, default: defaultSceneFolder(), filePicker: "folder",
+    hint: `Where the images of new hex maps are saved, inside Foundry's data folder. The folder is made if it does not exist. Hex maps you already have keep their images where they are. Leave it empty to use this world's own folder, "${defaultSceneFolder()}", which is part of Foundry's backups of the world.`
   });
   add("supersample", {
     name: "Edge smoothing", type: Number, default: 2,
@@ -1259,12 +1394,18 @@ Hooks.once("init", () => {
     name: "Map data", label: "Map Data", icon: "fa-solid fa-download", type: MapDataWindow, restricted: true,
     hint: "Download the Pathfinder Wiki's map and add it to the module, or see whether anything is missing."
   });
+  game.settings.registerMenu(MODULE_ID, "restoreDefaults", {
+    name: "Restore default settings", label: "Restore Default Settings", icon: "fa-solid fa-arrow-rotate-left", type: RestoreDefaults, restricted: true,
+    hint: "Put all settings of this module back to their defaults, also those in its other windows. Your hex maps and the map data stay as they are."
+  });
   add("dataOffered", { type: String, default: "" });   // the version of the map data the download was offered for
   /* In the terrain style window, which opens from the export window. They only count for finished hex maps. */
   add("terrainBlend", { type: String, default: "narrow" });
   add("symbolsOff", { type: Object, default: {} });
   add("symbolSizes", { type: Object, default: {} });
   add("mountainDensity", { type: Number, default: 1 });
+  add("forestEdges", { type: String, default: "moderate" });
+  add("narrowRanges", { type: String, default: "moderate" });
   add("roundPeaks", { type: Boolean, default: false });
   add("hatchPeaks", { type: Boolean, default: false });
   add("snowPeaks", { type: Boolean, default: true });
@@ -1275,6 +1416,7 @@ Hooks.once("init", () => {
 
   /* Set in the map window or the "Add to the map" window */
   add("exportIconScale", { type: Number, default: 1 });
+  add("adjustLabels", { type: Boolean, default: false });
   add("exportTextScale", { type: Number, default: 1 });
   add("labelFont", { type: String, default: "Signika" });
   add("paperGrain", { type: Boolean, default: false });   // from before there were two kinds of grain
@@ -1282,8 +1424,8 @@ Hooks.once("init", () => {
   add("imageQuality", { type: Number, default: 0.9 });
   add("hexMiles", { type: Number, default: 12 });
   add("hexPixels", { type: Number, default: 200 });
-  add("hexesWide", { type: Number, default: 40 });
-  add("hexesHigh", { type: Number, default: 40 });
+  add("hexesWide", { type: Number, default: 20 });
+  add("hexesHigh", { type: Number, default: 15 });
   add("timeIndex", { type: Number, default: 0 });
   add("mapStyle", { type: String, default: DEFAULT_STYLE });
   add("customColours", { type: String, default: "" });
@@ -1524,8 +1666,8 @@ const MAX_IMAGE_SIDE = 16383;   // the most a WebP image can have
 // but only when a shifted row (or column) actually exists.
 function imageSize({
   hexPx = game.settings.get(MODULE_ID, "hexPixels"),
-  hexesWide = Math.max(1, Math.round(Number(game.settings.get(MODULE_ID, "hexesWide")) || 40)),
-  hexesHigh = Math.max(1, Math.round(Number(game.settings.get(MODULE_ID, "hexesHigh")) || 40))
+  hexesWide = Math.max(1, Math.round(Number(game.settings.get(MODULE_ID, "hexesWide")) || 20)),
+  hexesHigh = Math.max(1, Math.round(Number(game.settings.get(MODULE_ID, "hexesHigh")) || 15))
 } = {}) {
   const pointy = game.settings.get(MODULE_ID, "hexOrientation") === "pointy";
   const even = game.settings.get(MODULE_ID, "hexOffset") === "even";
@@ -1560,8 +1702,8 @@ function buildFrame(centreLon, centreLat, overrides = {}) {
   const circumference = WORLD_CIRCUMFERENCE;
   const hexMiles = game.settings.get(MODULE_ID, "hexMiles");
   const hexPx = overrides.hexPx ?? game.settings.get(MODULE_ID, "hexPixels");
-  const hexesWide = Math.max(1, Math.round(overrides.hexesWide ?? (Number(game.settings.get(MODULE_ID, "hexesWide")) || 40)));
-  const hexesHigh = Math.max(1, Math.round(overrides.hexesHigh ?? (Number(game.settings.get(MODULE_ID, "hexesHigh")) || 40)));
+  const hexesWide = Math.max(1, Math.round(overrides.hexesWide ?? (Number(game.settings.get(MODULE_ID, "hexesWide")) || 20)));
+  const hexesHigh = Math.max(1, Math.round(overrides.hexesHigh ?? (Number(game.settings.get(MODULE_ID, "hexesHigh")) || 15)));
   const pointy = game.settings.get(MODULE_ID, "hexOrientation") === "pointy";
   const even = game.settings.get(MODULE_ID, "hexOffset") === "even";
   const shifted = even ? 0 : 1;   // which rows or columns are moved by half a hex
@@ -2522,7 +2664,7 @@ function highestFirst(values, count) {
   return result;
 }
 
-async function placeRange(mask, dist, width, height, tallest, rand, blocked, fits, density = 1) {
+async function placeRange(mask, dist, width, height, tallest, rand, blocked, fits, density = 1, loose = null, fitsLoosely = null) {
   const points = [];
   let ranges = null;
   let real = null;
@@ -2569,7 +2711,71 @@ async function placeRange(mask, dist, width, height, tallest, rand, blocked, fit
     }
     return all ? bare / all : 0;
   };
-  for (const scale of [...PEAK_SIZES, ...NARROW_SIZES]) {
+  // For the narrow ranges setting: loose rows of fewer, larger peaks, in thin arms and wherever no peak is near
+  const placeLooseRows = async () => {
+    const placed = nearby();
+    for (const p of points) placed.add(p, p.x, p.y);
+    // How much of a peak's face stands on mountain ground
+    const onTerrain = (x, y, size, wide) => {
+      let on = 0, all = 0;
+      for (let row = 1; row <= 9; row++) {
+        const reach = half(size, wide, row / 9);
+        const v = Math.round(y - size + (size * row) / 9);
+        for (let k = -row; k <= row; k += 2) {
+          const u = Math.round(x + (reach * k) / row);
+          if (u < 0 || v < 0 || u >= width || v >= height) continue;
+          all++;
+          if (mask[v * width + u]) on++;
+        }
+      }
+      return all ? on / all : 0;
+    };
+    // Whether nothing, such as a river or border, lies between a spot and a peak. Across one, a strip gets peaks of its own.
+    const together = (x, y, p) => {
+      const steps = Math.ceil(Math.hypot(p.x - x, p.y - y));
+      for (let k = 1; k < steps; k++) if (!mask[Math.round(y + ((p.y - y) * k) / steps) * width + Math.round(x + ((p.x - x) * k) / steps)]) return false;
+      return true;
+    };
+    for (const scale of loose.sizes) {
+      const size = tallest * scale;
+      const step = Math.max(1, size * 0.14);
+      const spots = [];
+      for (let gy = 0; gy < height + step; gy += step) {
+        if (performance.now() - rest > 40) {
+          await pause();
+          rest = performance.now();
+        }
+        for (let gx = 0; gx < width; gx += step) {
+          const x = Math.floor(gx + rand() * step), y = Math.floor(gy + rand() * step);
+          if (x >= width || y >= height || !mask[y * width + x]) continue;
+          if (!thin(x, y) && placed.some(x, y, (p) => (p.x - x) ** 2 + (p.y - y) ** 2 < ((0.15 + p.scale) * tallest) ** 2 && together(x, y, p))) continue;
+          spots.push([x, y, Math.min(dist[Math.max(0, Math.round(y - size * 0.25)) * width + x] / 3, size) + rand() * size * 0.3]);
+        }
+      }
+      spots.sort((a, b) => b[2] - a[2]);
+      for (const [x, y] of spots) {
+        if (performance.now() - rest > 40) {
+          await pause();
+          rest = performance.now();
+        }
+        const own = scale * (0.9 + rand() * 0.2), tall = own * tallest, seed = rand();
+        if (placed.some(x, y, (p) => {
+          const reach = ((p.scale * p.wide + own) / 2) * tallest * (loose.gap / density);
+          return ((p.x - x) / (1.6 * reach)) ** 2 + ((p.y - y) / (0.95 * reach)) ** 2 < 1;
+        })) continue;
+        const wide = [1, 0.84, 0.7].find((part) => onTerrain(x, y, tall, part) >= loose.share && bareShare(x, y, tall, part) >= 0.7 && fitsLoosely(x, y, tall, part, seed));
+        if (!wide) continue;
+        const point = { x, y, scale: own, wide, seed, loose: true, depth: dist[y * width + x] / 3 };
+        points.push(point);
+        placed.add(point, x, y);
+        for (let v = Math.max(0, Math.floor(y - tall)); v <= Math.min(height - 1, y); v++) {
+          const reach = half(tall, wide, (v - y + tall) / tall);
+          covered.fill(1, v * width + Math.max(0, Math.round(x - reach)), v * width + Math.min(width, Math.round(x + reach) + 1));
+        }
+      }
+    }
+  };
+  for (const scale of loose ? PEAK_SIZES : [...PEAK_SIZES, ...NARROW_SIZES]) {
     const narrow = scale <= NARROW_SIZES[0];
     if (narrow && !ranges) {
       ranges = largeAreas(mask, width, height, (tallest * 0.08) ** 2);
@@ -2612,6 +2818,7 @@ async function placeRange(mask, dist, width, height, tallest, rand, blocked, fit
       const larger = Math.max(0.4, own * 1.6);
       const beside = (p) => p.scale > larger && (p.x - x) ** 2 + (p.y - p.scale * tallest * 0.3 - y) ** 2 < ((p.scale * 0.95 + own) * tallest) ** 2;
       const arm = scale < 0.3 && thin(x, Math.max(0, Math.round(y - tall * 0.3)));
+      if (arm && loose) continue;   // thin arms get their loose rows below
       if (scale < 0.3 && !arm && bigPeaks.some(x, y, beside)) continue;   // no small peaks around much larger ones
       // In a range that has real peaks, the smallest are only for its empty ends
       const range = narrow ? ranges[y * width + x] : 0;
@@ -2635,6 +2842,7 @@ async function placeRange(mask, dist, width, height, tallest, rand, blocked, fit
       }
     }
   }
+  if (loose) await placeLooseRows();
   return points;
 }
 
@@ -2823,10 +3031,44 @@ async function planTerrainSymbols(frame, terrain, onProgress, unwanted) {
   // No symbol may reach into anything but its own terrain. "taken" counts, along each row, the pixels a symbol of the
   // current kind must not cover: other terrain, water, roads, buildings and borders, and one pixel around them.
   const taken = new Uint16Array((width + 1) * height);
-  const isFree = (row, from, to) => {
+  // How far trees may stand over the edge of a wood: the middle of a tree this far outside, in tree heights. Null: not at all.
+  const woods = WOOD_EDGES[woodEdges()];
+  const openGround = (terrains) => {
+    const ground = new Set([0, ...SCATTER_KINDS.filter((k) => terrains.includes(k.terrain)).map((k) => k.code)]);
+    return distanceInside(classes.map((code, i) => (!clear[i] && ground.has(code) ? 1 : 0)), width, height).map((away) => (away > 4 ? 1 : 0));
+  };
+  const countRows = (open) => {
+    const counts = new Uint16Array((width + 1) * height);
+    for (let row = 0, i = 0, k = 0; row < height; row++) {
+      counts[k++] = 0;
+      for (let col = 0; col < width; col++, i++, k++) counts[k] = counts[k - 1] + 1 - open[i];
+    }
+    return counts;
+  };
+  const byWoods = woods !== null && symbolOn("forest") ? openGround(["forest", "hills"]) : null;
+  const neverTrees = byWoods && countRows(byWoods);
+  const roomForTrees = (kind, free, size) => {
+    const room = roomFor(kind, byWoods, width, height, size);
+    const away = distanceInside(free.map((v) => 1 - v), width, height);
+    const up = Math.round(size * 0.5);
+    for (let i = 0; i < room.length; i++) if (away[i >= up * width ? i - up * width : i] / 3 > woods * size) room[i] = 0;
+    return room;
+  };
+  // The loose rows of narrow mountain ranges may also stand on plain land and hills, but never on anything else
+  const rows = NARROW_RANGES[narrowRanges()];
+  const never = rows && symbolOn("mountains") ? new Uint16Array((width + 1) * height) : null;
+  if (never) {
+    const ground = new Set([0, ...SCATTER_KINDS.filter((k) => ["mountains", "hills"].includes(k.terrain)).map((k) => k.code)]);
+    const away = distanceInside(classes.map((code, i) => (!clear[i] && ground.has(code) ? 1 : 0)), width, height);
+    for (let row = 0, i = 0, k = 0; row < height; row++) {
+      never[k++] = 0;
+      for (let col = 0; col < width; col++, i++, k++) never[k] = never[k - 1] + (away[i] > 4 ? 0 : 1);
+    }
+  }
+  const isFree = (row, from, to, counts = taken) => {
     if (row < 0 || row >= height) return true;
     const start = row * (width + 1);
-    return taken[start + Math.min(width, Math.max(0, to + 1))] === taken[start + Math.max(0, Math.min(width, from))];
+    return counts[start + Math.min(width, Math.max(0, to + 1))] === counts[start + Math.max(0, Math.min(width, from))];
   };
   // A quick test with the rough outline of a mountain
   const outlineBlocked = (kind, x, y, size, wide) => {
@@ -2839,7 +3081,7 @@ async function planTerrainSymbols(frame, terrain, onProgress, unwanted) {
   // The strict test: draws the symbol on a scrap of paper at the size of the masks and looks at every pixel it touches
   const scrap = document.createElement("canvas");
   const scrapCtx = scrap.getContext("2d", { willReadFrequently: true });
-  const staysInside = (symbol) => {
+  const staysInside = (symbol, counts = taken) => {
     const { kind, size } = symbol;
     const [x, y, tall] = [symbol.x / 2, symbol.y / 2, size / 2];
     const own = custom[kind.terrain];
@@ -2847,7 +3089,7 @@ async function planTerrainSymbols(frame, terrain, onProgress, unwanted) {
     const above = Math.ceil(tall * 1.4 + lineWidth + 2);
     const below = Math.ceil(tall * ((kind.foot ?? 0) + 0.4) + lineWidth + 2);
     let clear = true;
-    for (let row = y - above; clear && row < y + below; row++) clear = isFree(row, x - side, x + side);
+    for (let row = y - above; clear && row < y + below; row++) clear = isFree(row, x - side, x + side, counts);
     if (clear) return true;   // nothing else anywhere near
     const [wide, high] = [side * 2, above + below];
     if (scrap.width < wide || scrap.height < high) {
@@ -2862,18 +3104,18 @@ async function planTerrainSymbols(frame, terrain, onProgress, unwanted) {
     for (let row = 0, i = 3; row < high; row++) {
       for (let col = 0; col < wide; col++, i += 4) {
         const at = x - side + col;
-        if (pixels[i] && !isFree(y - above + row, at, at)) return false;
+        if (pixels[i] && !isFree(y - above + row, at, at, counts)) return false;
       }
     }
     return true;
   };
   // The same for a mountain not placed yet, in mask pixels. The middle of its body is looked at first, which is quick.
-  const exactFit = (kind) => (x, y, size, wide, seed) => {
+  const exactFit = (kind, counts = taken) => (x, y, size, wide, seed) => {
     for (const share of [0.15, 0.5, 0.9]) {
       const half = size * wide * 0.6 * share;
-      if (!isFree(Math.round(y - size * (1 - share)), Math.round(x - half), Math.round(x + half))) return false;
+      if (!isFree(Math.round(y - size * (1 - share)), Math.round(x - half), Math.round(x + half), counts)) return false;
     }
-    return staysInside({ kind, x: x * 2, y: y * 2, size: size * 2, seed, look: { wide } });
+    return staysInside({ kind, x: x * 2, y: y * 2, size: size * 2, seed, look: { wide } }, counts);
   };
   for (const [index, kind] of SCATTER_KINDS.entries()) {
     onProgress?.("Placing terrain symbols...", (0.7 * index) / SCATTER_KINDS.length);
@@ -2903,8 +3145,8 @@ async function planTerrainSymbols(frame, terrain, onProgress, unwanted) {
     const rand = seededRandom(seed);
     const noise = makeNoise(seed);
     const points = kind.terrain === "mountains"
-      ? await placeRange(free, dist, width, height, kind.height * unit, rand, (...place) => outlineBlocked(kind, ...place), exactFit(kind), mountainDensity())
-      : placeSymbols(roomFor(kind, free, width, height, kind.height * unit), dist, width, height, kind, spacing, noise, rand);
+      ? await placeRange(free, dist, width, height, kind.height * unit, rand, (...place) => outlineBlocked(kind, ...place), exactFit(kind), mountainDensity(), rows, exactFit(kind, never))
+      : placeSymbols(kind.terrain === "forest" && byWoods ? roomForTrees(kind, free, kind.height * unit) : roomFor(kind, free, width, height, kind.height * unit), dist, width, height, kind, spacing, noise, rand);
     if (kind.groups) {
       for (const point of [...points]) {
         for (const near of hillGroup(point, unit, rand)) {
@@ -2931,7 +3173,7 @@ async function planTerrainSymbols(frame, terrain, onProgress, unwanted) {
           look.snow = snowCover(point.scale * part, frame.toLonLat(x, y)[1]);
         }
         const symbol = { kind, x, y, size: full * part, seed, look };
-        if (!staysInside(symbol)) continue;
+        if (!staysInside(symbol, point.loose ? never : kind.terrain === "forest" && byWoods ? neverTrees : taken)) continue;
         symbols.push(symbol);
         break;
       }
@@ -3139,7 +3381,7 @@ const PLACE_CATEGORIES = [
 
 // Labels that are not places: they can be added as text but have no pin
 const LABEL_CATEGORIES = [
-  { id: "river", label: "River names" },
+  { id: "river", label: "River labels" },
   { id: "area", label: "Forests, mountains, seas and other areas" },
   { id: "region", label: "Nations, provinces and regions" }
 ];
@@ -3755,7 +3997,7 @@ async function preparePlaces(frame, harvested) {
 function askWhatToExport(items, saved, view = null, before = null) {
   return new Promise((resolve) => {
     const pinCats = { pole: true, capital: true, city: true, town: true, site: false, inside: false, ...(saved?.pinCats ?? {}) };
-    const labelCats = { pole: true, capital: true, city: true, town: true, site: false, inside: false, river: false, area: false, region: false, ...(saved?.labelCats ?? {}) };
+    const labelCats = { pole: true, capital: true, city: true, town: true, site: false, inside: false, river: true, area: true, region: true, ...(saved?.labelCats ?? {}) };
     const options = {
       playersSee: !!saved?.playersSee, playersSeeLabels: saved?.playersSeeLabels ?? true, symbols: !!saved?.symbols, grain: GRAINS[saved?.grain] ? saved.grain : "off",
       legend: saved?.legend ?? true, compass: saved?.compass ?? true, scale: saved?.scale ?? true,
@@ -3763,7 +4005,13 @@ function askWhatToExport(items, saved, view = null, before = null) {
     };
     const look = saved?.look ?? markLook();   // changed here, and saved when the hex map is made
     let quality = saved?.quality ?? savedImageQuality();
-    const sameAs = (item) => (item.kind === "place" ? item.id : `${item.category}|${item.name}`);
+    const sameAs = labelKey;
+    const showAnyway = new Set(look.showAnyway);   // names that stay although they cover another
+    const always = (item, on) => {
+      if (on) showAnyway.add(labelKey(item));
+      else showAnyway.delete(labelKey(item));
+      look.showAnyway = [...showAnyway];
+    };
     const chosenOf = (kept, cats) => (i) => kept?.get(sameAs(i)) ?? !!cats[i.category];
     const pins = new Set(items.filter((i) => i.kind === "place").filter(chosenOf(before?.kept.pins, pinCats)).map((i) => i.id));
     const labels = new Set(items.filter(chosenOf(before?.kept.labels, labelCats)).map((i) => i.id));
@@ -3908,7 +4156,8 @@ function askWhatToExport(items, saved, view = null, before = null) {
     }
     const saveSoon = () => view?.saveAhead({ pins, labels, symbols: options.symbols, grain: options.grain, quality, look, options }, showSaved);
     const summary = add("p");
-    const updateSummary = () => { summary.textContent = `${items.length === 1 ? "1 place or name was" : `${items.length} places and names were`} found in this frame. Selected: ${pins.size} ${pins.size === 1 ? "pin" : "pins"} and ${labels.size} ${labels.size === 1 ? "label" : "labels"}.`; };
+    let turnedOff = new Set();   // the names the last preview turned off
+    const updateSummary = () => { summary.textContent = `${items.length === 1 ? "1 place or label was" : `${items.length} places and labels were`} found in this frame. Selected: ${pins.size} ${pins.size === 1 ? "pin" : "pins"} and ${labels.size - turnedOff.size} ${labels.size - turnedOff.size === 1 ? "label" : "labels"}.`; };
     updateSummary();
     if (view) side.querySelector(".ghm-modal-zoom").prepend(add("p", "This is how the map will look. Scroll to zoom in and drag to move around.", "ghm-modal-note"));
 
@@ -3921,8 +4170,9 @@ function askWhatToExport(items, saved, view = null, before = null) {
       await new Promise((ready) => { mapDocument().defaultView.requestAnimationFrame(ready); });
       if (mine !== turn) return;
       const chosen = items.filter((i) => labels.has(i.id));
-      const { family, spots } = await placeLabels(view.frame, chosen, look);
+      const { family, spots, hidden } = await placeLabels(view.frame, chosen, look);
       if (mine !== turn) return;
+      showTurnedOff(hidden);
       const chosenPins = items.filter((i) => i.kind === "place" && pins.has(i.id));
       await preview.update({ family, spots, pins: chosenPins, options, look });
       // Only what is in the picture itself counts for its size
@@ -3944,7 +4194,7 @@ function askWhatToExport(items, saved, view = null, before = null) {
       element.textContent = text;
       return element;
     };
-    add("div", undefined, "ghm-modal-group ghm-modal-head").append(cell("Places and names"), cell("Pin"), cell("Label"));
+    add("div", undefined, "ghm-modal-group ghm-modal-head").append(cell("Places and labels"), cell("Pin"), cell("Label"));
     const categoryRows = [...PLACE_CATEGORIES.map((c) => ({ ...c, pin: true })), ...LABEL_CATEGORIES.map((c) => ({ ...c, pin: false }))];
     // Only a tick or untick of a whole group is remembered for next time, not choices of single places
     const chosenPinCats = {};
@@ -3969,7 +4219,10 @@ function askWhatToExport(items, saved, view = null, before = null) {
         chosenLabelCats[category.id] = on;
         for (const member of members) {
           if (on) labels.add(member.id);
-          else labels.delete(member.id);
+          else {
+            labels.delete(member.id);
+            always(member, false);
+          }
           const box = labelBoxes.get(member.id);
           if (box) box.checked = on;
         }
@@ -3983,10 +4236,10 @@ function askWhatToExport(items, saved, view = null, before = null) {
     // Individual choices, folded away until wanted
     const single = add("details", undefined, "ghm-modal-single");
     column = single;
-    add("summary", "Choose single places and names");
+    add("summary", "Choose single places and labels");
     const search = document.createElement("input");
     search.type = "search";
-    search.placeholder = "Find a name in this list...";
+    search.placeholder = "Find a place or label in this list...";
     search.className = "ghm-modal-search";
     single.appendChild(search);
     const list = add("div", undefined, "ghm-modal-list");
@@ -4025,6 +4278,7 @@ function askWhatToExport(items, saved, view = null, before = null) {
       const labelInput = checkbox(labels.has(item.id), (on) => {
         if (on) labels.add(item.id);
         else labels.delete(item.id);
+        always(item, on);   // a name chosen by itself is always shown
         updateSummary();
       }, false, `Label: ${item.name}`);
       labelBoxes.set(item.id, labelInput);
@@ -4127,6 +4381,37 @@ function askWhatToExport(items, saved, view = null, before = null) {
     }
     fontList.addEventListener("change", () => { look.labelFont = fontList.value; showPreview(); });
     field("labelFont", "Label font", fontList);
+    const adjustRow = add("label", undefined, "ghm-modal-row");
+    adjustRow.dataset.option = "adjustLabels";
+    adjustRow.append(checkbox(!!look.adjustLabels, (on) => { look.adjustLabels = on; }), " Adjust label positions to avoid overlap");
+    // The names that were turned off, to turn them on again
+    const offNote = add("p", undefined, "ghm-modal-note");
+    offNote.textContent = "These labels are turned off because they would cover another one. Check a label to show it anyway.";
+    const offList = add("div", undefined, "ghm-modal-off");
+    offNote.hidden = offList.hidden = true;
+    const offBoxes = new Map();
+    const showTurnedOff = (hidden) => {
+      turnedOff = new Set(hidden.map((i) => i.id));
+      for (const item of items) {
+        const box = labelBoxes.get(item.id);
+        if (box) box.checked = labels.has(item.id) && !turnedOff.has(item.id);
+        // A name that was turned on here stays in the list, so it can be turned off again
+        const listed = labels.has(item.id) && (turnedOff.has(item.id) || (offBoxes.has(item.id) && showAnyway.has(labelKey(item))));
+        if (listed && !offBoxes.has(item.id)) {
+          const row = document.createElement("label");
+          const input = checkbox(false, (on) => always(item, on), false, `Show anyway: ${item.name}`);
+          row.append(input, ` ${item.name}`);
+          offList.append(row);
+          offBoxes.set(item.id, input);
+        } else if (!listed && offBoxes.has(item.id)) {
+          offBoxes.get(item.id).parentElement.remove();
+          offBoxes.delete(item.id);
+        }
+        if (listed) offBoxes.get(item.id).checked = !turnedOff.has(item.id);
+      }
+      offNote.hidden = offList.hidden = !offBoxes.size;
+      updateSummary();
+    };
     add("h3", "In the map");
     if (view) {
       const style = add("button", undefined, "ghm-modal-style");
@@ -4491,8 +4776,9 @@ function boxOverlap(a, b) {
 // The spots where the name of a river, area or region may go, the best first: its own spot, then others close by
 function spotsNearby({ x, y, rotation = 0, course }, width, height) {
   const spots = [];
-  const add = (px, py, turn, along, across, later = 0) => spots.push({
-    x: px - Math.sin(turn * DEG) * across, y: py + Math.cos(turn * DEG) * across, rotation: turn, far: later + Math.hypot(along, across * 2)
+  const add = (px, py, turn, along, across, bend = 0) => spots.push({
+    bend,
+    x: px - Math.sin(turn * DEG) * across, y: py + Math.cos(turn * DEG) * across, rotation: turn, far: Math.hypot(along, across * 2)
   });
   if (course?.length > 1) {
     // Along the river, turned to follow it, on the line or right beside it
@@ -4512,20 +4798,54 @@ function spotsNearby({ x, y, rotation = 0, course }, width, height) {
       let turn = Math.atan2(end[1] - start[1], end[0] - start[0]) / DEG;
       if (turn > 90) turn -= 180;
       if (turn < -90) turn += 180;
-      for (const across of [0, -0.8, 0.8]) add(px, py, turn, length - own, across * height);
+      // How far the river strays from a straight name here, in lines
+      let bend = 0;
+      const chord = Math.hypot(end[0] - start[0], end[1] - start[1]) || 1;
+      for (let k = -4; k <= 4; k++) {
+        const [qx, qy] = pointAt(length + (k * width) / 8);
+        bend = Math.max(bend, Math.abs((end[0] - start[0]) * (qy - start[1]) - (end[1] - start[1]) * (qx - start[0])) / chord / height);
+      }
+      for (const across of [0, -0.8, 0.8]) add(px, py, turn, length - own, across * height, bend);
     }
   }
-  // An area may be small, so its name only moves a little. A river's name leaves the river only if nothing along it is free.
-  const later = spots.length ? 1e6 : 0;
-  const [cos, sin] = [Math.cos(rotation * DEG), Math.sin(rotation * DEG)];
-  for (let across = -2.5; across <= 2.5; across += 0.25) {
-    for (let along = -0.5; along <= 0.5; along += 0.125) add(x + cos * along * width, y + sin * along * width, rotation, along * width, across * height, later);
+  else {
+    const [cos, sin] = [Math.cos(rotation * DEG), Math.sin(rotation * DEG)];
+    for (let across = -1; across <= 1; across += 0.25) {
+      for (let along = -0.5; along <= 0.5; along += 0.125) add(x + cos * along * width, y + sin * along * width, rotation, along * width, across * height);
+    }
   }
-  return [{ x, y, rotation, far: 0 }, ...spots.sort((a, b) => a.far - b.far)];
+  return [{ x, y, rotation, far: 0, bend: 1 }, ...spots.sort((a, b) => a.far - b.far)];
+}
+
+// What tells a name apart, also after the map was drawn again with other pixels per hex
+const labelKey = (item) => (item.kind === "place" ? item.id : `${item.category}|${item.name}`);
+const MINOR_OVERLAP = 0.05;   // how much of a name, or of what it touches, may be covered
+
+// Which part of the smaller of two boxes, which may be turned, the other covers: 0 to 1
+// The box of just the letters of a name, without the space around them
+const lettersOf = (box) => (box.fontPx ? { ...box, width: (box.width - 8) / 1.12, height: box.fontPx * 0.8 } : box);
+
+function coveredShare(a, b) {
+  if (!boxOverlap(a, b)) return 0;
+  const [cosA, sinA, cosB, sinB] = [Math.cos(a.rotation * DEG), Math.sin(a.rotation * DEG), Math.cos(b.rotation * DEG), Math.sin(b.rotation * DEG)];
+  const [across, down] = [60, 10];
+  let inside = 0;
+  for (let i = 0; i < across; i++) {
+    for (let j = 0; j < down; j++) {
+      const u = ((i + 0.5) / across - 0.5) * a.width, v = ((j + 0.5) / down - 0.5) * a.height;
+      const x = a.x + u * cosA - v * sinA - b.x, y = a.y + u * sinA + v * cosA - b.y;
+      if (Math.abs(x * cosB + y * sinB) < b.width / 2 && Math.abs(y * cosB - x * sinB) < b.height / 2) inside++;
+    }
+  }
+  const area = a.width * a.height;
+  return Math.min(1, ((inside / (across * down)) * area) / Math.min(area, b.width * b.height));
 }
 
 // Works out where each chosen name goes and how large it is. Used for the drawings in a scene and for the preview.
-async function placeLabels(frame, items, { exportIconScale: iconScale, exportTextScale: textScale, labelFont: family } = markLook()) {
+// Names that would cover another are turned off ("hidden"), except those in "showAnyway", which the user turned on.
+async function placeLabels(frame, items, { exportIconScale: iconScale, exportTextScale: textScale, labelFont: family, adjustLabels = false, showAnyway = [] } = markLook()) {
+  const always = new Set(showAnyway);
+  const hidden = [];
   try { await Promise.all([...new Set([document, mapDocument()])].map((page) => page.fonts.load(`16px "${family}"`))); } catch (error) { /* use whatever is available */ }
   const measure = document.createElement("canvas").getContext("2d");
   // Foundry takes text from 8 to 256 pixels. The limits are for the size of all names together, so they stay in proportion.
@@ -4549,11 +4869,12 @@ async function placeLabels(frame, items, { exportIconScale: iconScale, exportTex
       { left: item.x - width / 2, top: item.y - gap - height }
     ];
     const spot = spots.find((o) => o.left >= 0 && o.top >= 0 && o.left + width <= frame.width && o.top + height <= frame.height && !overlaps({ ...o, width, height }));
-    if (spot) placed.push({ item, ...spot, width, height, rotation: 0, fontPx });
+    if (spot || always.has(labelKey(item))) placed.push({ item, ...(spot ?? spots[0]), width, height, rotation: 0, fontPx });
+    else hidden.push(item);
   }
-  // Rivers, areas and regions sit on their anchor point, turned to follow the feature. If a name or pin is in the way,
-  // they move to the nearest free spot. Without one they are not left out, but go where they cover the least.
-  const taken = placed.map(({ left, top, width, height }) => ({ x: left + width / 2, y: top + height / 2, width, height, rotation: 0 }));
+  // Rivers, areas and regions sit on the wiki's own spot, turned to follow the feature. If the user wants them adjusted,
+  // they may move a little: areas about a line, rivers along their course to a straighter stretch.
+  const taken = placed.map(({ left, top, width, height, fontPx }) => ({ x: left + width / 2, y: top + height / 2, width, height, rotation: 0, fontPx }));
   const pin = pinSizeIn(frame, iconScale) * 0.5;
   for (const { x, y } of items.filter((i) => i.kind === "place")) taken.push({ x, y, width: pin, height: pin, rotation: 0 });
   const sticksOut = ({ x, y, rotation }, width, height) => {
@@ -4563,27 +4884,33 @@ async function placeLabels(frame, items, { exportIconScale: iconScale, exportTex
   };
   const found = new Map();
   const turns = { region: 0, area: 1, river: 2 };   // the largest first; rivers have the most room to move
-  for (const item of items.filter((i) => i.kind === "label").sort((a, b) => turns[a.category] - turns[b.category] || b.size - a.size)) {
+  const first = (item) => (always.has(labelKey(item)) ? 0 : 1);   // names turned on by hand stay, so others make room for them
+  for (const item of items.filter((i) => i.kind === "label").sort((a, b) => first(a) - first(b) || turns[a.category] - turns[b.category] || b.size - a.size)) {
     const { fontPx, width, height } = sized(item);
-    const nearby = spotsNearby(item, width, height);
+    const nearby = adjustLabels ? spotsNearby(item, width, height) : [{ x: item.x, y: item.y, rotation: item.rotation ?? 0, far: 0 }];
     const edge = sticksOut(nearby[0], width, height) + 1;   // no further over the edge of the map than on its own spot
+    const line = height * 0.8;
+    const river = item.course?.length > 1;
+    const limit = river ? width * 1.25 : height * 2;
     let best = null, least = Infinity;
     for (const spot of nearby) {
-      if (sticksOut(spot, width, height) > edge) continue;
-      const box = { ...spot, width, height: height * 0.8 };
-      let covered = 0;
-      for (const other of taken) {
-        covered += boxOverlap(box, other);
-        if (covered >= least) break;
-      }
-      if (covered < least) [best, least] = [box, covered];
-      if (!covered) break;
+      if (spot.far > limit || sticksOut(spot, width, height) > edge) continue;
+      const box = { ...spot, width, height: line, fontPx };
+      let covered = 0;   // in lines
+      for (const other of taken) covered += boxOverlap(box, other) / line;
+      const steep = Math.max(0, Math.abs(spot.rotation) - 30) / 60;
+      const score = (spot.far / limit) * 0.5 + covered * 5 + (river ? Math.min(2, spot.bend ?? 0) * 0.35 + steep * 0.4 : 0);
+      if (score < least) [best, least] = [box, score];
+    }
+    if (!always.has(labelKey(item)) && taken.reduce((sum, other) => sum + coveredShare(lettersOf(best), lettersOf(other)), 0) > MINOR_OVERLAP) {
+      hidden.push(item);
+      continue;
     }
     taken.push(best);
     found.set(item, { item, left: best.x - width / 2, top: best.y - height / 2, width, height, rotation: best.rotation, fontPx });
   }
   const others = items.filter((i) => found.has(i)).map((item) => found.get(item));
-  return { family, spots: [...placed, ...others] };
+  return { family, spots: [...placed, ...others], hidden };
 }
 
 // Makes each chosen label its own text drawing, so it can be selected, moved, edited, hidden or deleted
@@ -5372,8 +5699,9 @@ async function makeHexMap(frame, name, onProgress, running) {
   let tiles = [];
   let embedded = null;
   const { symbols, grain, quality, look } = answer;
+  const { showAnyway, ...lookSettings } = look;   // names turned on by hand are only for this hex map
   try {
-    for (const [key, value] of Object.entries({ scatterSymbols: symbols, grain, imageQuality: quality, hexPixels: frame.hexPx, ...look })) {
+    for (const [key, value] of Object.entries({ scatterSymbols: symbols, grain, imageQuality: quality, hexPixels: frame.hexPx, ...lookSettings })) {
       if (game.settings.get(MODULE_ID, key) !== value) await game.settings.set(MODULE_ID, key, value);
     }
     await game.settings.set(MODULE_ID, "exportChoices", JSON.stringify(answer.choices));
