@@ -28,6 +28,7 @@ The maps are drawn from the [interactive map of Golarion](https://map.pathfinder
 ## What it does
 
 - **All of Golarion, true to scale.** From the Inner Sea to the poles. The hexes are set up in Foundry with the right distance, so measuring works right away.
+- **Terrain that slows travel.** If you want, each terrain becomes a scene region with a movement cost, so that crossing a forest or a mountain range takes longer than open land.
 - **Hexes of any size.** From a tenth of a mile, for the land around a village, to hundreds of miles, for a whole continent.
 - **Pins with notes.** Every place you choose gets a pin with a journal page: the wiki's description and a link to its article. The notes hold text only, no pictures. Pages with story spoilers are marked SPOILER at the top.
 - **Names you can change.** Every name on the map is an item of its own. Move it, edit it, hide it or delete it.
@@ -127,6 +128,7 @@ Updating the module does not remove the map.
 - **Pins and labels:** the size of the icons and labels, and the font.
 - **In the map:** terrain symbols, paper grain, and the button **Adjust Terrain Style** for the size of mountains and trees, soft or hard edges between terrains, and shore lines.
 - **Map extras:** legend, compass rose and scale. You can move or delete them afterwards.
+- **Movement:** check **Terrain regions with movement costs** to make a scene region for each terrain, and choose how much each one slows travel (see [the question below](#questions)). It is off at first.
 - **Let players see right away:** what is not checked is only visible to you until you share it.
 - **Embed in the map:** draws pins, labels or extras into the picture itself. Everyone can then see them, and they cannot be clicked or moved.
 - **Pixels per hex** and **Image quality**, below the preview: more is sharper, but makes a larger file.
@@ -199,6 +201,20 @@ The picture is in your world's own folder: see [Questions](#questions). The hex 
 What is embedded cannot be moved afterwards, so look at the preview first. Labels that would cover another are turned off. You can turn them back on under **Pins and labels**, or check **Adjust label positions to avoid overlap**. You can uncheck single labels under **Choose single places and labels**.
 
 ## Questions
+
+**How do the terrain regions work?**
+Check **Terrain regions with movement costs** in the window **Add to the map**. When a token then moves over the ground through difficult terrain, each mile costs two or three times as much movement. You can change these costs before you make the map:
+
+| Terrain | Cost |
+| --- | --- |
+| Land, water | x1 |
+| Forest, hills, desert, ice | x2 |
+| Mountains, swamp | x3 |
+
+Each hex counts as the terrain that covers most of it. It is water if more than half of it is water, but a hex with a city, town or village never counts as water. Flying, swimming and burrowing are not slowed. Roads do not make travel faster, and water does not stop anyone.
+
+**How do I change the terrain regions later?**
+On the left side of the screen, click **Region Controls**. There you can change a region's hexes and its movement cost, or delete it. Hex maps you made before do not get regions; make the map again to add them.
 
 **How do I show a pin to the players later?**
 Open the journal with the name of your hex map and "- places". In its list of pages, right-click the place and choose **Configure Ownership**. Set **All Players** to **Observer**, and save. To share all pins at once, do the same with the whole journal in the **Journal** tab.

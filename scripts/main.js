@@ -4001,7 +4001,8 @@ function askWhatToExport(items, saved, view = null, before = null) {
     const options = {
       playersSee: !!saved?.playersSee, playersSeeLabels: saved?.playersSeeLabels ?? true, symbols: !!saved?.symbols, grain: GRAINS[saved?.grain] ? saved.grain : "off",
       legend: saved?.legend ?? true, compass: saved?.compass ?? true, scale: saved?.scale ?? true,
-      embedPins: !!saved?.embedPins, embedLabels: !!saved?.embedLabels, embedExtras: !!saved?.embedExtras
+      embedPins: !!saved?.embedPins, embedLabels: !!saved?.embedLabels, embedExtras: !!saved?.embedExtras,
+      regions: !!saved?.regions, regionCosts: regionCosts(saved?.regionCosts)
     };
     const look = saved?.look ?? markLook();   // changed here, and saved when the hex map is made
     let quality = saved?.quality ?? savedImageQuality();
@@ -4429,6 +4430,24 @@ function askWhatToExport(items, saved, view = null, before = null) {
     option("legend", "Legend");
     option("compass", north ? "Compass rose" : "Compass rose (not here: north points different ways across this map)", !north);
     option("scale", "Scale");
+    // Regions are not in the picture, so the preview does not change with them
+    add("h3", "Movement");
+    const terrainShown = view?.hasTerrain ?? true;
+    const regionBox = option("regions", terrainShown ? "Terrain regions with movement costs" : "Terrain regions with movement costs (not here: the map shows no terrain)", !terrainShown);
+    const costRows = add("div", undefined, "ghm-modal-costs");
+    column = costRows;
+    for (const { id, label } of REGION_TERRAINS) {
+      if (view && !view.contents.present.has(id) && !(id === "water" && view.contents.present.has("deep"))) continue;
+      const costs = document.createElement("select");
+      for (const [cost, text] of Object.entries(REGION_COSTS)) costs.add(new Option(text, cost, false, Number(cost) === options.regionCosts[id]));
+      costs.addEventListener("change", () => { options.regionCosts[id] = Number(costs.value); });
+      field(`cost-${id}`, label, costs);
+    }
+    add("p", "Each hex counts as the terrain that covers most of it, but a hex with a city, town or village is never water. You can change the regions and their costs later with Foundry's Region Controls.", "ghm-modal-note");
+    column = choices;
+    const showCosts = () => { costRows.hidden = !regionBox.checked; };
+    regionBox.addEventListener("change", showCosts);
+    showCosts();
     add("h3", "Let players see right away");
     seen.push({ id: "playersSee", embed: "embedPins", input: option("playersSee", "The pins") },
       { id: "playersSeeLabels", embed: "embedLabels", input: option("playersSeeLabels", "The labels") });
@@ -4869,29 +4888,55 @@ async function placeLabels(frame, items, { exportIconScale: iconScale, exportTex
       { left: item.x - width / 2, top: item.y - gap - height }
     ];
     const spot = spots.find((o) => o.left >= 0 && o.top >= 0 && o.left + width <= frame.width && o.top + height <= frame.height && !overlaps({ ...o, width, height }));
-    if (spot || always.has(labelKey(item))) placed.push({ item, ...(spot ?? spots[0]), width, height, rotation: 0, fontPx });
+    if (spot || always.has(labelKey(item))) {
+      const { left, top } = spot ?? spots[0];
+      // One that is shown anyway may cover others, but still stays in the picture
+      placed.push({ item, left: Math.max(0, Math.min(frame.width - width, left)), top: Math.max(0, Math.min(frame.height - height, top)), width, height, rotation: 0, fontPx });
+    }
     else hidden.push(item);
   }
-  // Rivers, areas and regions sit on the wiki's own spot, turned to follow the feature. If the user wants them adjusted,
-  // they may move a little: areas about a line, rivers along their course to a straighter stretch.
+  // Rivers, areas and regions sit on the wiki's own spot, turned to follow the feature. They may move a little if the user
+  // wants them adjusted, or if the edge of the map would cut them off: areas about a line, rivers along their course.
   const taken = placed.map(({ left, top, width, height, fontPx }) => ({ x: left + width / 2, y: top + height / 2, width, height, rotation: 0, fontPx }));
   const pin = pinSizeIn(frame, iconScale) * 0.5;
   for (const { x, y } of items.filter((i) => i.kind === "place")) taken.push({ x, y, width: pin, height: pin, rotation: 0 });
-  const sticksOut = ({ x, y, rotation }, width, height) => {
+  // Half the room a turned name takes up across and down
+  const reach = ({ rotation = 0 }, width, height) => {
     const [cos, sin] = [Math.abs(Math.cos(rotation * DEG)), Math.abs(Math.sin(rotation * DEG))];
-    const w = (width * cos + height * sin) / 2, h = (width * sin + height * cos) / 2;
+    return [(width * cos + height * sin) / 2, (width * sin + height * cos) / 2];
+  };
+  const sticksOut = (spot, width, height) => {
+    const { x, y } = spot, [w, h] = reach(spot, width, height);
     return Math.max(0, w - x) + Math.max(0, x + w - frame.width) + Math.max(0, h - y) + Math.max(0, y + h - frame.height);
+  };
+  // The closest spot where a name is whole; in the middle if it is longer than the map
+  const movedInside = (spot, width, height) => {
+    const [w, h] = reach(spot, width, height);
+    const within = (at, half, size) => (half * 2 > size ? size / 2 : Math.max(half, Math.min(size - half, at)));
+    return { ...spot, x: within(spot.x, w, frame.width), y: within(spot.y, h, frame.height) };
   };
   const found = new Map();
   const turns = { region: 0, area: 1, river: 2 };   // the largest first; rivers have the most room to move
   const first = (item) => (always.has(labelKey(item)) ? 0 : 1);   // names turned on by hand stay, so others make room for them
-  for (const item of items.filter((i) => i.kind === "label").sort((a, b) => first(a) - first(b) || turns[a.category] - turns[b.category] || b.size - a.size)) {
+  // Names that have to move away from the edge come last, so they do not take the place of one that stays
+  const cutOff = new Set(items.filter((i) => {
+    if (i.kind !== "label") return false;
+    const { width, height } = sized(i);
+    return sticksOut(i, width, height) > 0;
+  }));
+  for (const item of items.filter((i) => i.kind === "label").sort((a, b) => first(a) - first(b) || cutOff.has(a) - cutOff.has(b) || turns[a.category] - turns[b.category] || b.size - a.size)) {
     const { fontPx, width, height } = sized(item);
-    const nearby = adjustLabels ? spotsNearby(item, width, height) : [{ x: item.x, y: item.y, rotation: item.rotation ?? 0, far: 0 }];
-    const edge = sticksOut(nearby[0], width, height) + 1;   // no further over the edge of the map than on its own spot
     const line = height * 0.8;
     const river = item.course?.length > 1;
     const limit = river ? width * 1.25 : height * 2;
+    const own = { x: item.x, y: item.y, rotation: item.rotation ?? 0, far: 0 };
+    let nearby = [own], edge = 1;   // how far over the edge of the map a name may go
+    if (cutOff.has(item)) {
+      // A river's name looks for a stretch further along; pushed straight inside it may leave its river, so that comes last
+      const inside = movedInside(own, width, height);
+      edge = sticksOut(inside, width, height) + 0.01;
+      nearby = river ? [...spotsNearby(item, width, height), { ...inside, far: limit, bend: 1 }] : spotsNearby(inside, width, height);
+    } else if (adjustLabels) nearby = spotsNearby(item, width, height);
     let best = null, least = Infinity;
     for (const spot of nearby) {
       if (spot.far > limit || sticksOut(spot, width, height) > edge) continue;
@@ -4968,6 +5013,74 @@ function sceneContents(frame, terrain, picture) {
     if (counts[WATER_CODE] - deepCount > enough) present.add("water");
   }
   return { present, north: northVaries(frame) <= 20 };
+}
+
+/* ---------- Terrain regions ---------- */
+
+// The terrain types that can become scene regions, with how many times slower travel is there. These are the usual values
+// of Pathfinder's GM Core (page 209): 1 is open, 2 difficult and 3 greater difficult terrain. Water needs a boat or
+// swimming, so it does not slow anyone down by itself.
+const REGION_TERRAINS = [
+  { id: "land", label: "Land", cost: 1 }, { id: "forest", label: "Forest", cost: 2 }, { id: "hills", label: "Hills", cost: 2 },
+  { id: "mountains", label: "Mountains", cost: 3 }, { id: "swamp", label: "Swamp", cost: 3 }, { id: "desert", label: "Desert", cost: 2 },
+  { id: "ice", label: "Ice", cost: 2 }, { id: "water", label: "Water", cost: 1 }
+];
+const REGION_COSTS = { 1: "x1 (open)", 2: "x2 (difficult)", 3: "x3 (greater difficult)" };
+const regionCosts = (saved) => Object.fromEntries(REGION_TERRAINS.map(({ id, cost }) => [id, saved?.[id] in REGION_COSTS ? Number(saved[id]) : cost]));
+// Ways of moving over the ground. "travel" and "deploy" are Pathfinder's, for a party and an army.
+const GROUND_MOVES = ["walk", "travel", "deploy"];
+
+// Which hexes belong to each terrain: a hex is water if more than half of it is and it has no city, town or village
+// (user's wish), and otherwise the kind of land it has most of. Foundry's own grid says which hex a spot is in, so the regions always match the hexes of the scene.
+function terrainHexes(scene, frame, { terrain, frame: drawn }, settlements) {
+  const offset = mapOffset(scene);
+  const toScene = (frame.width / drawn.width) * 2;   // terrain keeps every second pixel of its drawing
+  const step = Math.max(1, Math.floor(frame.hexPx / toScene / 24));
+  const land = REGION_TERRAINS.filter(({ id }) => id !== "water").map(({ id }) => ({ id, code: SCATTER_KINDS.find((kind) => kind.terrain === id)?.code ?? 0 }));
+  const hexes = new Map();
+  for (let y = 0; y < terrain.height; y += step) {
+    for (let x = 0; x < terrain.width; x += step) {
+      const px = (x + 0.5) * toScene, py = (y + 0.5) * toScene;
+      if (px >= frame.width || py >= frame.height) continue;
+      const { i, j } = scene.grid.getOffset({ x: px + offset.x, y: py + offset.y });
+      const key = `${i}.${j}`;
+      let hex = hexes.get(key);
+      if (!hex) hexes.set(key, hex = { i, j, counts: new Array(8).fill(0), all: 0 });
+      const spot = y * terrain.width + x;
+      const code = terrain.classes[spot];
+      if (!code && terrain.mixed[spot]) continue;   // a road, a building or the line between two terrains
+      hex.counts[code]++;
+      hex.all++;
+    }
+  }
+  const settled = new Set(settlements.map((place) => {
+    const { i, j } = scene.grid.getOffset({ x: place.x + offset.x, y: place.y + offset.y });
+    return `${i}.${j}`;
+  }));
+  const found = new Map(REGION_TERRAINS.map(({ id }) => [id, []]));
+  for (const { i, j, counts, all } of hexes.values()) {
+    const most = land.reduce((best, kind) => (counts[kind.code] > counts[best.code] ? kind : best));
+    found.get(counts[WATER_CODE] > all / 2 && !settled.has(`${i}.${j}`) ? "water" : most.id).push({ i, j });
+  }
+  return found;
+}
+
+// One scene region for each terrain in the frame, made of whole hexes, with Foundry's own setting for movement costs
+async function createTerrainRegions(scene, frame, { draft, items }, costs) {
+  const moves = CONFIG.RegionBehavior?.dataModels?.modifyMovementCost?.schema?.fields?.difficulties?.fields ?? { walk: true };
+  const colours = { ...ART.tints, land: ART.land, water: ART.water };
+  const settlements = items.filter((i) => i.kind === "place" && ["capital", "city", "town"].includes(i.category));   // with or without a pin
+  const found = terrainHexes(scene, frame, draft, settlements);
+  const regions = REGION_TERRAINS.filter(({ id }) => found.get(id).length).map(({ id, label }) => ({
+    name: label, color: colours[id], shapes: [{ type: "grid", offsets: found.get(id) }],
+    behaviors: [{
+      name: "Movement cost", type: "modifyMovementCost",
+      system: { difficulties: Object.fromEntries(GROUND_MOVES.filter((move) => move in moves).map((move) => [move, costs[id]])) }
+    }],
+    flags: { [MODULE_ID]: { terrain: id } }
+  }));
+  if (regions.length) await scene.createEmbeddedDocuments("Region", regions);
+  return regions.length;
 }
 
 // How far north turns away from "up" anywhere in the frame, in degrees. It is up in the middle.
@@ -5541,7 +5654,7 @@ function saveAhead(prepared, job, choice, style, whenSaved) {
 // What the export window shows of the map, and how the preview is painted: from the small drawing until the full one is ready
 function exportView(prepared, job) {
   const { frame, draft, contents, extras } = prepared;
-  const view = { frame, contents, extras, job, style: 0, picture: smallCopy(draft.canvas, frame) };
+  const view = { frame, contents, extras, job, hasTerrain: !!draft.terrain, style: 0, picture: smallCopy(draft.canvas, frame) };
   const small = view.picture.width / frame.width;
   const k = draft.canvas.width / frame.width;
   let draftShores;
@@ -5782,6 +5895,15 @@ async function makeHexMap(frame, name, onProgress, running) {
   } catch (error) {
     console.error("Golarion Hex Map | legend, compass or scale failed:", error);
     ui.notifications.error(`Golarion Hex Map: the hex map was made, but the legend, compass rose or scale failed: ${error?.message ?? error}`);
+  }
+  if (answer.options.regions && prepared.draft.terrain) {
+    onProgress("Creating the terrain regions...", 0.99);
+    try {
+      await createTerrainRegions(scene, frame, prepared, answer.options.regionCosts);
+    } catch (error) {
+      console.error("Golarion Hex Map | terrain regions failed:", error);
+      ui.notifications.error(`Golarion Hex Map: the hex map was made, but the terrain regions failed: ${error?.message ?? error}`);
+    }
   }
   made.pins += embedded?.pins.length ?? 0;
   made.labels += embedded?.spots.length ?? 0;

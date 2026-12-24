@@ -347,6 +347,7 @@
 }
 
 .ghm-modal-off[hidden],
+.ghm-modal-costs[hidden],
 .ghm-modal-note[hidden] {
   display: none;
 }
