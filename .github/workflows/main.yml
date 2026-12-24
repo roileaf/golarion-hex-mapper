@@ -1,0 +1,83 @@
+# Tests and packages the module on every push. When a GitHub release is published, module.json and module.zip are
+# added to it.
+#
+# To release: raise "version" in module.json and package.json, push, then publish a release whose tag is that version
+# (1.2.3 or v1.2.3). GitHub's "latest" link skips prereleases, so those are not offered as updates.
+#
+# Publishing to Foundry's package list is not part of this yet: the module has to be approved there first.
+name: Golarion Hex Mapper Release Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # to add the files to the release
+    env:
+      REPO_URL: https://github.com/${{ github.repository }}
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: Build lib
+        run: npm run build
+
+      - name: Check the version
+        run: |
+          version=$(jq -r .version module.json)
+          test "$(jq -r .id module.json)" = "golarion-hex-mapper"
+          test "$(jq -r .version package.json)" = "$version" || { echo "::error::package.json and module.json have different versions."; exit 1; }
+          if [ -n "$TAG" ] && [ "${TAG#v}" != "$version" ]; then
+            echo "::error::The tag is $TAG but module.json says $version."
+            exit 1
+          fi
+
+      - name: Fill in the manifest
+        run: |
+          jq --arg url "$REPO_URL" \
+             --arg manifest "$REPO_URL/releases/latest/download/module.json" \
+             --arg download "$REPO_URL/releases/download/${TAG:-untagged}/module.zip" \
+             '.url = $url | .manifest = $manifest | .download = $download' module.json > module.filled.json
+          mv module.filled.json module.json
+
+      - name: Package
+        run: |
+          zip -qr module.zip module.json README.md LICENSE scripts styles lib fonts sprites
+          unzip -Z1 module.zip > contents.txt
+          # Everything the manifest names, and what the code loads by itself
+          for file in $(jq -r '.scripts[], .esmodules[], .styles[], .license' module.json) \
+            lib/maplibre-gl.mjs lib/maplibre-gl-worker.mjs lib/licenses/maplibre-gl-LICENSE.txt lib/licenses/pmtiles-LICENSE.txt lib/licenses/fflate-LICENSE.txt \
+            fonts/NotoSans-Medium/0-255.pbf fonts/OFL.txt sprites/sprites.json sprites/sprites.png sprites/CREDITS.txt sprites/stars.webp; do
+            grep -qxF "$file" contents.txt || { echo "::error::$file is missing from module.zip"; exit 1; }
+          done
+          echo "$(wc -l < contents.txt) entries, $(du -h module.zip | cut -f1)"
+
+      - name: Add the files to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" module.json module.zip --clobber
